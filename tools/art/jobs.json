@@ -78,7 +78,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a tired middle-aged Indian man in a sweat-stained office shirt and trousers carrying a cloth bag, scared, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the man runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the man runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "surv-saree",
@@ -87,7 +87,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a young Indian woman in a cotton saree holding her slippers, terrified, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the woman runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the woman runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "surv-child",
@@ -96,7 +96,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of an Indian schoolgirl about ten years old in a school uniform with a backpack, crying, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the girl runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the girl runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "surv-elder",
@@ -105,7 +105,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of an old Indian man in a white kurta and pyjama with a walking stick, frightened, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the old man hurries with his stick on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the old man hurries with his stick on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "surv-doctor",
@@ -114,7 +114,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a young Indian doctor in a white coat with a stethoscope and a torch, determined, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the doctor runs on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the doctor runs on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "surv-guard",
@@ -123,7 +123,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of an Indian security guard in a khaki uniform and cap holding a lathi, scared, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the guard runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the guard runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "surv-techie",
@@ -132,7 +132,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a young Indian woman office worker in jeans and kurti with an ID badge on a lanyard and a laptop bag, terrified, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the woman runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the woman runs in panic on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-shambler",
@@ -141,7 +141,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a rotting zombie of an Indian construction worker in a torn vest and lungi, grey skin, milky eyes, bloody mouth, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the zombie shambles slowly with a limp on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the zombie shambles slowly with a limp on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-runner",
@@ -150,7 +150,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a feral zombie in a torn blood-soaked office shirt, wild eyes, mouth open screaming, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the zombie sprints on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the zombie sprints on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-bloater",
@@ -159,7 +159,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a huge swollen bloated zombie with grey green skin stretched tight, torn hospital gown, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the bloated zombie lumbers heavily on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the bloated zombie lumbers heavily on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-chudail",
@@ -168,7 +168,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a female ghost in a torn white saree with very long black hair covering her face, pale grey skin, feet turned backwards, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the ghost glides slowly on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the ghost glides slowly on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-nurse",
@@ -177,7 +177,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a pale ghostly nurse in an old fashioned white uniform and cap, grey skin, black empty eyes, head tilted, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the nurse walks stiffly on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the nurse walks stiffly on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-crawler",
@@ -186,7 +186,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a thin pale creature with long limbs crawling on all fours like a spider, face looking up at the camera, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the creature crawls fast on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the creature crawls fast on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "mon-vetal",
@@ -195,7 +195,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of a corpse-like demon with grey skin and long white hair hanging upside down by its feet, arms dangling, glowing eyes, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the hanging demon sways slowly from side to side and twitches its claws, static camera, whole body in view, plain grey background"
+    "motion": "the hanging demon sways slowly from side to side and twitches its claws, static camera, no zoom, same framing, whole body in view, plain grey background"
   },
   {
     "id": "mon-mimic",
@@ -204,7 +204,7 @@
     "h": 1344,
     "seed": 7,
     "prompt": "full body photo of an ordinary looking young Indian man in a checked shirt smiling far too wide, eyes slightly too far apart, standing too still, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
-    "motion": "the man walks with a twitch on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, whole body in view head to feet, plain grey background"
+    "motion": "the man walks with a twitch on the spot facing the camera, like on a treadmill, the feet stay in the same place, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
   },
   {
     "id": "jump-shambler",

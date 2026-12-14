@@ -89,9 +89,10 @@ def sprite(job):
         dbg = [Image.open(f).convert('RGB').resize((160, 277)) for f in raw[::max(1, len(raw) // 8)][:8]]  # contact sheet to check the motion
         sheet = Image.new('RGB', (160 * len(dbg), 277)); [sheet.paste(d, (i * 160, 0)) for i, d in enumerate(dbg)]
         sheet.save(OUT / f"dbg-{job['id']}.jpg", quality=70)
-        cuts = [cut(Image.open(f)) for f in raw]
+        cuts = [cut(Image.open(f)) for f in raw[1:]]  # frame 0 is the input still at another scale
         fh = cuts[0].height
-        cells = [c for c in cuts if (b := c.getbbox()) and b[3] < fh - 4 and b[1] > 2]
+        solid = lambda c: c.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()  # ignore faint shadow
+        cells = [c for c in cuts if (b := solid(c)) and b[3] < fh - 2 and b[1] > 2]
         if len(cells) < 6: raise RuntimeError('figure left the frame')
         write_sheet(job, loop(cells), fps, False); print('clip ok', job['id'], flush=True); return
     except Exception as e:
