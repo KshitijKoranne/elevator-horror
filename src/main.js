@@ -216,6 +216,7 @@ function endRun() {
     save.unlocked = lvl + 1;
     unlock = s === 4 ? `${BUILDINGS[b + 1].name} is now open.` : `Stage ${s + 2} is now open.`;
   }
+  if (win && lvl === 14) unlock = 'The last lift is down. Your shift is over. For tonight.';
   store();
   const B = BUILDINGS[b];
   $('res-kicker').textContent = `${B.city} · Stage ${s + 1}`;
