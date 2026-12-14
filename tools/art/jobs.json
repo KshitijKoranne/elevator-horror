@@ -1,0 +1,9 @@
+[
+ {"id":"test-corridor-flux","kind":"plate","src":["flux"],"w":1344,"h":768,
+  "prompt":"view from inside an open old elevator looking straight down a long narrow residential corridor of a 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, flickering tube lights, steel grille doors on flats, symmetric one-point perspective, empty, no people"},
+ {"id":"test-corridor-poll","kind":"plate","src":["poll"],"w":1344,"h":768,
+  "prompt":"view from inside an open old elevator looking straight down a long narrow residential corridor of a 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, flickering tube lights, steel grille doors on flats, symmetric one-point perspective, empty, no people"},
+ {"id":"test-man","kind":"sprite","src":["flux","poll"],"w":768,"h":1344,
+  "prompt":"full body photo of a tired middle-aged Indian man in a sweat-stained office shirt and trousers carrying a cloth bag, standing facing the camera, centered, whole body visible head to feet, plain flat grey studio background, even soft light",
+  "motion":"the man runs straight toward the camera in fear, the camera moves backward at the same speed so he stays the same size and centered, plain grey background stays still"}
+]

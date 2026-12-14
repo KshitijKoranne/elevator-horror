@@ -1,0 +1,31 @@
+name: art
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/art/jobs.json', 'tools/art/gen.py', '.github/workflows/art.yml']
+permissions: { contents: write }
+concurrency: { group: art, cancel-in-progress: false }
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q gradio_client requests pillow "rembg[cpu]"
+      - name: generate
+        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
+        run: python tools/art/gen.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: art-raw, path: art-raw, if-no-files-found: ignore }
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/art
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Add generated art [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
