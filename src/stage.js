@@ -35,7 +35,7 @@ void main(){
   vec2 uv = vUv;
   uv.x += sin(uv.y * 30.0 + time * 5.0) * wobble * (uvRect.z - uvRect.x) * 0.03;
   vec4 c = texture2D(map, uv);
-  if (lumaKey > 0.0) c.a *= smoothstep(0.06, 0.3, max(c.r, max(c.g, c.b)));
+  if (lumaKey > 0.0) c.a *= smoothstep(0.012, 0.06, c.r - max(c.g, c.b)); // keep only the red of the blood (linear colour)
   if (c.a < 0.02) discard;
   gl_FragColor = vec4(c.rgb * color + add * c.a, c.a * opacity);
   #include <colorspace_fragment>
@@ -308,7 +308,7 @@ export function createStage(canvas) {
       const bu = blood.material.uniforms;
       blood.visible = !!(s.scare.gore && bu.map.value && k > 0.35);
       const bs = Math.max(view.w, view.h) * 1.05;
-      blood.position.set(camera.position.x, camera.position.y - (k - 0.35) * view.h * 0.04, 0);
+      blood.position.set(camera.position.x, camera.position.y + view.h / 2 - bs * 0.35 - (k - 0.35) * view.h * 0.04, 0); // drip line sits on the top edge
       blood.scale.set(bs, bs, 1);
       bu.opacity.value = Math.min(1, (k - 0.35) * 6);
     } else scare.visible = blood.visible = false;
