@@ -1,102 +1,104 @@
-# Makes game art from tools/art/jobs.json. Skips jobs whose output exists.
-# plate: still image -> public/art/<id>.webp
-# sprite: still -> short video -> frames -> cut out -> public/art/<id>.webp sheet + .json
-import json, os, subprocess, sys, time, urllib.parse, shutil, glob
+# Makes game art from tools/art/jobs.json. Skips what already exists.
+# plate:  still -> public/art/<id>.webp
+# sprite: still (kept in art-src/) -> cut out -> public/art/<id>.webp + .json
+#         if a free GPU slot is open: still -> short clip -> frames -> sheet
+# Stills are made on this machine's CPU with FLUX.1 schnell (stable-diffusion.cpp).
+import json, os, subprocess, sys, time, shutil
 from pathlib import Path
-import requests
 from PIL import Image
 
 T = os.environ.get('HF_TOKEN')
-OUT, RAW = Path('public/art'), Path('art-raw')
-OUT.mkdir(parents=True, exist_ok=True); RAW.mkdir(exist_ok=True)
+OUT, SRC, RAW = Path('public/art'), Path('art-src'), Path('/tmp/art-raw')
+for d in (OUT, SRC, RAW): d.mkdir(parents=True, exist_ok=True)
+SHARD, NSHARD = int(os.environ.get('SHARD', 0)), int(os.environ.get('NSHARD', 1))
 STYLE = 'photograph, 35mm film, realistic, gritty, high detail, natural grain, dim practical light'
-_clients = {}
+jobs = [j for i, j in enumerate(json.loads(Path('tools/art/jobs.json').read_text())) if i % NSHARD == SHARD]
 
-def space(name):
-    from gradio_client import Client
-    if name not in _clients: _clients[name] = Client(name, token=T, verbose=False)
-    return _clients[name]
+def still_path(job): return (SRC if job['kind'] == 'sprite' else RAW) / f"{job['id']}.png"
+def need_still(job):
+    if job['kind'] == 'plate': return not (OUT / f"{job['id']}.webp").exists()
+    return not still_path(job).exists()
+
+if '--count' in sys.argv:
+    print(sum(need_still(j) for j in jobs)); sys.exit()
 
 def still(job, path):
     p = f"{job['prompt']}, {STYLE}"
-    w, h, seed = job.get('w', 1344), job.get('h', 768), job.get('seed', 7)
-    for src in job.get('src', ['flux', 'poll']):
-        try:
-            if src == 'flux':
-                img, _ = space('black-forest-labs/FLUX.1-schnell').predict(p, seed, False, w, h, 4, api_name='/infer')
-                Image.open(img).convert('RGB').save(path)
-            else:
-                u = 'https://image.pollinations.ai/prompt/' + urllib.parse.quote(p) + f'?width={w}&height={h}&seed={seed}&nologo=true&model=flux'
-                r = requests.get(u, timeout=300); r.raise_for_status()
-                path.write_bytes(r.content); Image.open(path).convert('RGB').save(path)
-            print('still ok', job['id'], src); return
-        except Exception as e:
-            print('still fail', job['id'], src, str(e)[:300])
-    raise RuntimeError('no still for ' + job['id'])
+    w, h = job.get('w', 1024), job.get('h', 1024)
+    cmd = [os.environ['SD'], '--diffusion-model', os.environ['SD_FLUX'], '--vae', os.environ['SD_VAE'],
+           '--clip_l', os.environ['SD_CLIP'], '--t5xxl', os.environ['SD_T5'], '-p', p,
+           '--cfg-scale', '1', '--sampling-method', 'euler', '--steps', str(job.get('steps', 4)),
+           '-W', str(w), '-H', str(h), '--seed', str(job.get('seed', 7)), '-t', str(os.cpu_count()),
+           '--vae-tiling', '-o', str(path)]
+    t = time.time()
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode or not path.exists():
+        print(r.stdout[-1500:], r.stderr[-1500:]); raise RuntimeError('sd failed')
+    print('still ok', job['id'], f'{time.time() - t:.0f}s', flush=True)
 
 def video(img, prompt, path):
-    from gradio_client import handle_file
-    for attempt in range(3):
-        try:
-            v, _ = space('zerogpu-aoti/wan2-2-fp8da-aoti-faster').predict(
-                input_image=handle_file(str(img)), prompt=prompt, steps=6,
-                negative_prompt='camera shake, zoom, cut, extra people, text, blurry',
-                duration_seconds=3.5, guidance_scale=1, guidance_scale_2=1, seed=7,
-                randomize_seed=False, api_name='/generate_video')
-            v = v['video'] if isinstance(v, dict) else v
-            shutil.copy(v, path); print('video ok', path); return
-        except Exception as e:
-            print('video fail', attempt, str(e)[:300]); time.sleep(60)
-    raise RuntimeError('no video')
+    from gradio_client import Client, handle_file
+    v, _ = Client('zerogpu-aoti/wan2-2-fp8da-aoti-faster', token=T, verbose=False).predict(
+        input_image=handle_file(str(img)), prompt=prompt, steps=6,
+        negative_prompt='camera shake, zoom, cut, extra people, text, blurry',
+        duration_seconds=3.5, guidance_scale=1, guidance_scale_2=1, seed=7,
+        randomize_seed=False, api_name='/generate_video')
+    shutil.copy(v['video'] if isinstance(v, dict) else v, path)
+
+_ses = None
+def cut(im):
+    global _ses
+    from rembg import remove, new_session
+    _ses = _ses or new_session('isnet-general-use')
+    return remove(im.convert('RGB'), session=_ses)
 
 def loop(cells):
-    # find the stretch that closes into the smoothest loop
+    # the stretch of frames that closes into the smoothest loop
     if len(cells) < 12: return cells + cells[-2:0:-1]
     small = [c.resize((32, 64)).convert('LA') for c in cells]
     def diff(a, b): return sum(abs(x[0] - y[0]) + abs(x[1] - y[1]) for x, y in zip(a.getdata(), b.getdata()))
-    best = None
-    for i in range(len(cells) - 8):
-        for j in range(i + 8, min(len(cells), i + 24)):
-            d = diff(small[i], small[j])
-            if best is None or d < best[0]: best = (d, i, j)
+    best = min((diff(small[i], small[j]), i, j) for i in range(len(cells) - 8) for j in range(i + 8, min(len(cells), i + 24)))
     return cells[best[1]:best[2]]
 
-def sprite(job, raw):
-    from rembg import remove, new_session
-    img = raw / 'still.png'
-    if not img.exists(): still(job, img)
-    vid = raw / 'clip.mp4'
-    if not vid.exists(): video(img, job['motion'], vid)
-    fr = raw / 'f'; fr.mkdir(exist_ok=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(vid), '-vf', f"fps={job.get('fps', 12)}", str(fr / '%03d.png')], check=True)
-    ses = new_session('isnet-general-use')
-    cuts = [remove(Image.open(f).convert('RGB'), session=ses) for f in sorted(fr.glob('*.png'))]
+def write_sheet(job, cells, fps, is_still):
     H = job.get('cellh', 512)
-    fh = cuts[0].height
-    # keep frames where the whole body is in view
-    keep = [(c, b) for c in cuts if (b := c.getbbox()) and b[3] < fh - 4 and b[1] > 2]
-    cells = []
-    for c, b in keep:
-        c = c.crop(b); c = c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS); cells.append(c)
-    cells = loop(cells)
+    cells = [c.crop(c.getbbox()) for c in cells]
+    cells = [c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS) for c in cells]
     W = max(c.width for c in cells)
     sheet = Image.new('RGBA', (W * len(cells), H))
     for i, c in enumerate(cells): sheet.paste(c, (i * W + (W - c.width) // 2, 0))
-    sheet.save(OUT / f"{job['id']}.webp", quality=82, method=6)
-    (OUT / f"{job['id']}.json").write_text(json.dumps({'frames': len(cells), 'w': W, 'h': H, 'fps': job.get('fps', 12)}))
+    sheet.save(OUT / f"{job['id']}.webp", quality=84, method=6)
+    (OUT / f"{job['id']}.json").write_text(json.dumps({'frames': len(cells), 'w': W, 'h': H, 'fps': fps, 'still': is_still}))
 
-jobs = json.loads(Path('tools/art/jobs.json').read_text())
+def sprite(job):
+    img = still_path(job)
+    meta = OUT / f"{job['id']}.json"
+    animated = meta.exists() and not json.loads(meta.read_text()).get('still')
+    if animated: return
+    vid = RAW / f"{job['id']}.mp4"
+    try:
+        video(img, job['motion'], vid)
+        fr = RAW / job['id']; fr.mkdir(exist_ok=True)
+        fps = job.get('fps', 12)
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(vid), '-vf', f'fps={fps}', str(fr / '%03d.png')], check=True)
+        cuts = [cut(Image.open(f)) for f in sorted(fr.glob('*.png'))]
+        fh = cuts[0].height
+        cells = [c for c in cuts if (b := c.getbbox()) and b[3] < fh - 4 and b[1] > 2]
+        if len(cells) < 6: raise RuntimeError('figure left the frame')
+        write_sheet(job, loop(cells), fps, False); print('clip ok', job['id'], flush=True); return
+    except Exception as e:
+        print('clip skipped', job['id'], str(e)[:160], flush=True)
+    if not meta.exists(): write_sheet(job, [cut(Image.open(img))], 1, True); print('cut-out ok', job['id'])
+
 bad = 0
 for job in jobs:
-    out = OUT / f"{job['id']}.webp"
-    if out.exists(): continue
-    raw = RAW / job['id']; raw.mkdir(exist_ok=True)
     try:
+        p = still_path(job)
+        if need_still(job): still(job, p)
         if job['kind'] == 'plate':
-            p = raw / 'still.png'; still(job, p)
-            Image.open(p).save(out, quality=86, method=6)
+            if p.exists(): Image.open(p).convert('RGB').save(OUT / f"{job['id']}.webp", quality=86, method=6)
         else:
-            sprite(job, raw)
+            sprite(job)
     except Exception as e:
-        bad += 1; print('JOB FAIL', job['id'], str(e)[:300])
+        bad += 1; print('JOB FAIL', job['id'], str(e)[:300], flush=True)
 print('done, failed:', bad)

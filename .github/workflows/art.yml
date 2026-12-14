@@ -1,31 +1,57 @@
 name: art
 on:
   workflow_dispatch:
+    inputs:
+      shards: { description: 'parallel machines', default: '4' }
   push:
     branches: [main]
     paths: ['tools/art/jobs.json', 'tools/art/gen.py', '.github/workflows/art.yml']
 permissions: { contents: write }
 concurrency: { group: art, cancel-in-progress: false }
+env: { NSHARD: '4' }
 jobs:
   gen:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
+    strategy: { fail-fast: false, matrix: { shard: [0, 1, 2, 3] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q gradio_client requests pillow "rembg[cpu]"
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q gradio_client huggingface_hub requests pillow "rembg[cpu]"
+      - name: need CPU stills?
+        id: need
+        run: echo "n=$(SHARD=${{ matrix.shard }} python tools/art/gen.py --count)" >> "$GITHUB_OUTPUT"
+      - name: set up image maker
+        if: steps.need.outputs.n != '0'
+        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}', GH_TOKEN: '${{ github.token }}' }
+        run: tools/art/sd_setup.sh
       - name: generate
-        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
+        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}', SHARD: '${{ matrix.shard }}' }
         run: python tools/art/gen.py
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: art-raw, path: art-raw, if-no-files-found: ignore }
+        with:
+          name: 'art-${{ matrix.shard }}'
+          if-no-files-found: ignore
+          path: |
+            public/art/
+            art-src/
+  commit:
+    needs: gen
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'art-*', path: '/tmp/art' }
       - name: commit
         run: |
+          for d in /tmp/art/*/; do cp -r "$d". .; done
+          ls public/art art-src 2>/dev/null
+          python3 -c "import json,pathlib;p=pathlib.Path('public/art');(p/'index.json').write_text(json.dumps({'files':sorted(x.stem for x in p.glob('*.webp'))}))"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/art
+          git add public/art art-src
           git diff --cached --quiet && exit 0
           git commit -q -m "Add generated art [skip ci]"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done

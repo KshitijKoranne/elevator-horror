@@ -1,102 +1,281 @@
 [
  {
-  "id": "lift-mumbai",
-  "kind": "plate",
-  "w": 1536,
-  "h": 1536,
-  "seed": 7,
-  "prompt": "first person view from the back of a small closed elevator car, the closed sliding doors are straight ahead in the exact center of the image, symmetric, the doors fill the middle third of the frame, side walls and floor and ceiling light visible, wide angle, old Indian residential tower elevator, dented brushed steel doors with scratches and stickers, cracked laminate walls with stains, a round button panel on the right wall, one weak tube light, monsoon damp, grime"
- },
- {
-  "id": "lift-kolkata",
-  "kind": "plate",
-  "w": 1536,
-  "h": 1536,
-  "seed": 7,
-  "prompt": "first person view from the back of a small closed elevator car, the closed sliding doors are straight ahead in the exact center of the image, symmetric, the doors fill the middle third of the frame, side walls and floor and ceiling light visible, wide angle, very old colonial hospital service elevator, heavy cream painted steel doors with chipped paint and rust, a dirty wheeled stretcher rail on the wall, old brass button panel on the right wall, single yellow bulb in a cage, bleach stains"
- },
- {
-  "id": "lift-gurugram",
-  "kind": "plate",
-  "w": 1536,
-  "h": 1536,
-  "seed": 7,
-  "prompt": "first person view from the back of a small closed elevator car, the closed sliding doors are straight ahead in the exact center of the image, symmetric, the doors fill the middle third of the frame, side walls and floor and ceiling light visible, wide angle, modern glass office tower elevator, mirror steel doors with smudges, black glass walls, a digital panel on the right wall, cold LED strip light, most lights off, red emergency light glow"
- },
- {
   "id": "cor-mumbai-1",
   "kind": "plate",
-  "w": 1344,
-  "h": 768,
-  "seed": 7,
-  "prompt": "view from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, flickering tube lights, steel grille doors on flats, slippers and a bucket by a door"
+  "w": 896,
+  "h": 1536,
+  "seed": 12,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, tube lights, steel grille doors on flats, slippers and a bucket by a door"
+ },
+ {
+  "id": "cor-mumbai-2",
+  "kind": "plate",
+  "w": 896,
+  "h": 1536,
+  "seed": 13,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, Mumbai housing tower landing at night during a power cut, wet floor, laundry hanging, a broken window with rain blowing in, one flickering tube light, electricity meters on the wall, dark"
+ },
+ {
+  "id": "cor-mumbai-3",
+  "kind": "plate",
+  "w": 896,
+  "h": 1536,
+  "seed": 14,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, narrow Mumbai chawl style corridor at night, yellow walls with damp patches, a shrine niche with a dead diya, a toppled bicycle, wet floor, tube light, dark doorways"
  },
  {
   "id": "cor-kolkata-1",
   "kind": "plate",
-  "w": 1344,
-  "h": 768,
-  "seed": 7,
-  "prompt": "view from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial Kolkata hospital ward corridor at night, high ceiling, chipped white tiles, green oil paint dado, empty iron wheelchair, stained floor, dim yellow bulbs, a ceiling fan, red emergency exit sign far away"
+  "w": 896,
+  "h": 1536,
+  "seed": 12,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial Kolkata hospital ward corridor at night, high ceiling, chipped white tiles, green oil paint dado, empty iron wheelchair, stained floor, dim yellow bulbs, a ceiling fan, red exit sign far away"
+ },
+ {
+  "id": "cor-kolkata-2",
+  "kind": "plate",
+  "w": 896,
+  "h": 1536,
+  "seed": 13,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, abandoned Kolkata hospital corridor at night, rusty iron beds lined against the wall, torn curtains, an overturned drip stand, dirty floor, flickering yellow light, peeling green paint"
+ },
+ {
+  "id": "cor-kolkata-3",
+  "kind": "plate",
+  "w": 896,
+  "h": 1536,
+  "seed": 14,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old hospital operation theatre corridor at night, swing doors with round windows, a stretcher with a stained sheet, cracked tiles, dim red emergency light"
  },
  {
   "id": "cor-gurugram-1",
   "kind": "plate",
-  "w": 1344,
-  "h": 768,
-  "seed": 7,
-  "prompt": "view from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, dark open office floor of a glass IT tower in Gurugram at night, carpet, glass partitions, abandoned desks with monitors glowing, emergency lights only, rain on the windows, cold blue"
+  "w": 896,
+  "h": 1536,
+  "seed": 12,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, dark open office floor of a glass IT tower at night, carpet, glass partitions, abandoned desks with monitors glowing, emergency lights only, rain on the windows, cold blue"
+ },
+ {
+  "id": "cor-gurugram-2",
+  "kind": "plate",
+  "w": 896,
+  "h": 1536,
+  "seed": 13,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, modern office tower lift lobby at night, polished stone floor, glass doors, a knocked over chair, a laptop on the floor, cold LED lights, half of them off"
+ },
+ {
+  "id": "cor-gurugram-3",
+  "kind": "plate",
+  "w": 896,
+  "h": 1536,
+  "seed": 14,
+  "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, server room corridor in an office tower at night, racks with blinking lights behind glass, cables on the floor, cold blue light, red alarm light"
  },
  {
   "id": "surv-man",
   "kind": "sprite",
-  "w": 832,
-  "h": 1216,
+  "w": 768,
+  "h": 1344,
   "seed": 7,
-  "prompt": "full body photo of a tired middle-aged Indian man in a sweat-stained office shirt and trousers carrying a cloth bag, scared, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "prompt": "full body photo of a tired middle-aged Indian man in a sweat-stained office shirt and trousers carrying a cloth bag, scared, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
   "motion": "the man runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
  },
  {
   "id": "surv-saree",
   "kind": "sprite",
-  "w": 832,
-  "h": 1216,
+  "w": 768,
+  "h": 1344,
   "seed": 7,
-  "prompt": "full body photo of a young Indian woman in a cotton saree holding her slippers, terrified, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "prompt": "full body photo of a young Indian woman in a cotton saree holding her slippers, terrified, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the woman runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "surv-child",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of an Indian schoolgirl about ten years old in a school uniform with a backpack, crying, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the girl runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "surv-elder",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of an old Indian man in a white kurta and pyjama with a walking stick, frightened, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the old man hurries with his stick straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "surv-doctor",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a young Indian doctor in a white coat with a stethoscope and a torch, determined, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the doctor runs straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "surv-guard",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of an Indian security guard in a khaki uniform and cap holding a lathi, scared, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the guard runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "surv-techie",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a young Indian woman office worker in jeans and kurti with an ID badge on a lanyard and a laptop bag, terrified, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
   "motion": "the woman runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
  },
  {
   "id": "mon-shambler",
   "kind": "sprite",
-  "w": 832,
-  "h": 1216,
+  "w": 768,
+  "h": 1344,
   "seed": 7,
-  "prompt": "full body photo of a rotting zombie of an Indian construction worker in torn vest and lungi, grey skin, milky eyes, bloody mouth, horror, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "prompt": "full body photo of a rotting zombie of an Indian construction worker in a torn vest and lungi, grey skin, milky eyes, bloody mouth, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
   "motion": "the zombie shambles slowly with a limp straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-runner",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a feral zombie in a torn blood-soaked office shirt, wild eyes, mouth open screaming, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the zombie sprints straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-bloater",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a huge swollen bloated zombie with grey green skin stretched tight, torn hospital gown, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the bloated zombie lumbers heavily straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
  },
  {
   "id": "mon-chudail",
   "kind": "sprite",
-  "w": 832,
-  "h": 1216,
+  "w": 768,
+  "h": 1344,
   "seed": 7,
-  "prompt": "full body photo of a female ghost in a torn white saree with very long black hair covering her face, pale grey skin, feet turned backwards, horror, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "prompt": "full body photo of a female ghost in a torn white saree with very long black hair covering her face, pale grey skin, feet turned backwards, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
   "motion": "the ghost glides slowly straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-nurse",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a pale ghostly nurse in an old fashioned white uniform and cap, grey skin, black empty eyes, head tilted, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the nurse walks stiffly straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-crawler",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a thin pale creature with long limbs crawling on all fours like a spider, face looking up at the camera, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the creature crawls fast straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-vetal",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of a corpse-like demon with grey skin and long white hair hanging upside down by its feet, arms dangling, glowing eyes, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the hanging demon sways straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-mimic",
+  "kind": "sprite",
+  "w": 768,
+  "h": 1344,
+  "seed": 7,
+  "prompt": "full body photo of an ordinary looking young Indian man in a checked shirt smiling far too wide, eyes slightly too far apart, standing too still, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the man walks with a twitch straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
  },
  {
   "id": "jump-shambler",
   "kind": "plate",
-  "w": 1344,
-  "h": 768,
-  "seed": 7,
-  "prompt": "extreme close-up of a rotting zombie face lunging at the camera, Indian construction worker, grey torn skin, milky eyes, bloody open mouth, dark background, horror movie still"
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a rotting zombie face, Indian construction worker, grey torn skin, milky eyes, bloody open mouth lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "jump-runner",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a screaming feral zombie face, bloodshot eyes, torn lips lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "jump-bloater",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a swollen bloated zombie face, grey green stretched skin, burst veins lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
  },
  {
   "id": "jump-chudail",
   "kind": "plate",
-  "w": 1344,
-  "h": 768,
-  "seed": 7,
-  "prompt": "extreme close-up of a screaming female ghost face lunging at the camera, long black wet hair, pale grey cracked skin, black eyes, dark background, horror movie still"
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a screaming female ghost face behind wet long black hair, pale grey cracked skin, black eyes lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "jump-nurse",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a ghostly nurse face in an old nurse cap, grey skin, black empty eyes, mouth stretched open lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "jump-crawler",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a thin pale creature face upside down, too many teeth, long fingers reaching lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "jump-vetal",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a grey corpse demon face with long white hair and glowing eyes, upside down lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "jump-mimic",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 21,
+  "prompt": "extreme close-up of a smiling man face splitting open into rows of teeth, eyes black lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+ },
+ {
+  "id": "og",
+  "kind": "plate",
+  "w": 1216,
+  "h": 640,
+  "seed": 5,
+  "prompt": "view from inside an old dark elevator with the doors half open onto a dim wet corridor, a ghostly woman in a white saree with long black hair standing far down the corridor, tube light, horror film still"
  }
 ]
