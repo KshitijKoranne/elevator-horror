@@ -41,7 +41,7 @@ void main(){
   #include <colorspace_fragment>
 }`;
 function layerMat(map) {
-  return new THREE.ShaderMaterial({
+  return new THREE.ShaderMaterial({ side: THREE.DoubleSide,
     vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false,
     uniforms: {
       map: { value: map }, uvRect: { value: new THREE.Vector4(0, 0, 1, 1) }, clip: { value: new THREE.Vector4() },
@@ -191,6 +191,7 @@ export function createStage(canvas) {
       this.u.clipMode.value = 1;
       this.height = opt.height || 1.7;
       this.ceiling = !!opt.ceiling;
+      this.flip = Math.random() < 0.5;
       this.ghost = opt.ghost || 0;
       this.rate = 1; this.t = Math.random() * 10; this.visible = true; this.alpha = 1; this.glow = 0;
       this.hold = false; this.enter = 0; this.side = Math.random() < 0.5 ? -1 : 1;
@@ -225,7 +226,7 @@ export function createStage(canvas) {
     const x = door.cx + camShift * 0.4 + f * (a.pos.x + jx + a.side * a.enter * 0.7) / d;
     const corY = cor.position.y + cor.scale.y * (0.5 - cor.userData.vpy);
     let y = corY - f * (EYE - a.pos.y - bob) / d;
-    a.mesh.scale.set(wpx, hpx * sq, 1);
+    a.mesh.scale.set(a.flip ? -wpx : wpx, hpx * sq, 1);
     if (a.ceiling) { y = corY + f * (CEIL - EYE) / d; a.mesh.scale.y = -hpx; }
     a.mesh.position.set(x, y, 0);
     a.mesh.rotation.z = a.ceiling ? -rot : rot;
