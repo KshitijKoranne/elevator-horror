@@ -96,12 +96,12 @@ def sprite(job):
     if not meta.exists(): write_sheet(job, [cut(Image.open(img))], 1, True); print('cut-out ok', job['id'])
 
 def cpu_clip(job, path):
-    # FastWan 2.2 TI2V 5B on this machine's CPU: 3 steps, 480x832, about 3 seconds
+    # FastWan 2.2 TI2V 5B on this machine's CPU: 3 steps, 480x832, about 25 minutes
     cmd = [os.environ['SD'], '-M', 'vid_gen', '--diffusion-model', os.environ['SD_WAN'], '--type', 'q8_0',
-           '--vae', os.environ['SD_WVAE'], '--t5xxl', os.environ['SD_UMT5'], '-i', str(still_path(job)),
+           '--taesd', os.environ['SD_TAE'], '--t5xxl', os.environ['SD_UMT5'], '-i', str(still_path(job)),
            '-p', job['motion'], '--sampling-method', 'lcm', '--steps', '3', '--cfg-scale', '1',
-           '--sigmas', '1,0.757,0.522,0', '-W', '480', '-H', '832', '--video-frames', str(job.get('frames', 49)),
-           '--fps', '16', '--vae-tiling', '--vae-tile-size', '256x256', '-t', str(os.cpu_count()), '-o', str(path), '-s', '7']
+           '--sigmas', '1,0.757,0.522,0', '-W', '480', '-H', '832', '--video-frames', str(job.get('frames', 33)),
+           '--fps', '16', '-t', str(os.cpu_count()), '-o', str(path), '-s', '7']
     t = time.time(); r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode or not path.exists():
         print(r.stdout[-3000:], r.stderr[-2000:]); raise RuntimeError('clip failed')

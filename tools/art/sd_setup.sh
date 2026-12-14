@@ -34,3 +34,7 @@ else:  # FLUX.1 schnell (Apache 2.0), stills
     get('black-forest-labs/FLUX.1-schnell', ['ae.safetensors'], 'SD_VAE')
 PY
 df -h /mnt | tail -1
+if [ "${MODE:-}" = wan ]; then  # tiny Wan 2.2 decoder (MIT, madebyollin/taehv): full VAE decode takes 2+ hours on CPU
+  curl -fsSL -o /mnt/sd/m/taew2_2.safetensors https://raw.githubusercontent.com/madebyollin/taehv/main/safetensors/taew2_2.safetensors
+  echo "SD_TAE=/mnt/sd/m/taew2_2.safetensors" >> "$GITHUB_ENV"
+fi
