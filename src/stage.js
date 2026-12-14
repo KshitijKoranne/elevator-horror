@@ -26,7 +26,7 @@ export const DOOR_Z = -0.35, FAR_Z = -23.4;
 
 const VS = `uniform vec4 uvRect; varying vec2 vUv; varying vec2 vW;
 void main(){ vUv = mix(uvRect.xy, uvRect.zw, uv); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const FS = `uniform sampler2D map; uniform vec4 clip, uvRect; uniform float clipMode, opacity, wobble, time; uniform vec3 color, add;
+const FS = `uniform sampler2D map; uniform vec4 clip, uvRect; uniform float clipMode, opacity, wobble, time, lumaKey; uniform vec3 color, add;
 varying vec2 vUv; varying vec2 vW;
 void main(){
   bool inside = vW.x > clip.x && vW.x < clip.z && vW.y > clip.y && vW.y < clip.w;
@@ -35,6 +35,7 @@ void main(){
   vec2 uv = vUv;
   uv.x += sin(uv.y * 30.0 + time * 5.0) * wobble * (uvRect.z - uvRect.x) * 0.03;
   vec4 c = texture2D(map, uv);
+  if (lumaKey > 0.0) c.a *= smoothstep(0.06, 0.3, max(c.r, max(c.g, c.b)));
   if (c.a < 0.02) discard;
   gl_FragColor = vec4(c.rgb * color + add * c.a, c.a * opacity);
   #include <colorspace_fragment>
@@ -44,7 +45,7 @@ function layerMat(map) {
     vertexShader: VS, fragmentShader: FS, transparent: true, depthTest: false, depthWrite: false,
     uniforms: {
       map: { value: map }, uvRect: { value: new THREE.Vector4(0, 0, 1, 1) }, clip: { value: new THREE.Vector4() },
-      clipMode: { value: 0 }, opacity: { value: 1 }, wobble: { value: 0 }, time: { value: 0 },
+      clipMode: { value: 0 }, opacity: { value: 1 }, lumaKey: { value: 0 }, wobble: { value: 0 }, time: { value: 0 },
       color: { value: new THREE.Color(1, 1, 1) }, add: { value: new THREE.Color(0, 0, 0) },
     },
   });
@@ -109,7 +110,9 @@ export function createStage(canvas) {
   doorL.renderOrder = doorR.renderOrder = 500;
   const lift = new THREE.Mesh(quad, layerMat(null)); lift.renderOrder = 600;
   const scare = new THREE.Mesh(quad, layerMat(null)); scare.renderOrder = 900; scare.visible = false;
-  scene.add(cor, doorL, doorR, lift, scare);
+  const blood = new THREE.Mesh(quad, layerMat(null)); blood.renderOrder = 950; blood.visible = false;
+  blood.material.uniforms.lumaKey.value = 1;
+  scene.add(cor, doorL, doorR, lift, scare, blood);
   for (const m of [doorL, doorR]) m.material.uniforms.clipMode.value = 1;
   lift.material.uniforms.clipMode.value = 2;
 
@@ -192,7 +195,7 @@ export function createStage(canvas) {
       this.rate = 1; this.t = Math.random() * 10; this.visible = true; this.alpha = 1; this.glow = 0;
       this.hold = false; this.enter = 0; this.side = Math.random() < 0.5 ? -1 : 1;
       this.gait = 0; this.sway = 0; this.twitch = 0; this.ph = Math.random() * 6;
-      sheet(id).then(s => { this.s = s; this.u.map.value = s.tex; });
+      if (id) sheet(id).then(s => { this.s = s; this.u.map.value = s.tex; }).catch(() => {});
       this.shadow = new THREE.Mesh(quad, layerMat(shadowTex)); this.shadow.visible = false;
       this.shadow.material.uniforms.clipMode.value = 1;
       scene.add(this.mesh, this.shadow); sprites.add(this);
@@ -300,7 +303,14 @@ export function createStage(canvas) {
       const sw = Math.max(view.w, view.h * ar) * z;
       scare.scale.set(sw, sw / ar, 1);
       scare.material.uniforms.opacity.value = Math.min(1, k * 8);
-    } else scare.visible = false;
+      // blood hits the screen a moment later, then runs
+      const bu = blood.material.uniforms;
+      blood.visible = !!(s.scare.gore && bu.map.value && k > 0.35);
+      const bs = Math.max(view.w, view.h) * 1.05;
+      blood.position.set(camera.position.x, camera.position.y - (k - 0.35) * view.h * 0.04, 0);
+      blood.scale.set(bs, bs, 1);
+      bu.opacity.value = Math.min(1, (k - 0.35) * 6);
+    } else scare.visible = blood.visible = false;
     fx.uniforms.time.value = stage.time; fx.uniforms.danger.value = s.danger; fx.uniforms.flash.value = s.flash;
     composer.render();
   }
@@ -308,6 +318,7 @@ export function createStage(canvas) {
   async function loadScare(type) {
     const id = pickId('jump-' + type, ['jump-shambler', 'jump-chudail', ...index.files.filter(n => n.startsWith('jump-'))]);
     if (id) scare.material.uniforms.map.value = await plate(id);
+    if (has('blood') && !blood.material.uniforms.map.value) blood.material.uniforms.map.value = await plate('blood');
   }
 
   const stage = {

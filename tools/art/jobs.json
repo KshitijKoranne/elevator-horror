@@ -277,5 +277,13 @@
   "h": 640,
   "seed": 5,
   "prompt": "view from inside an old dark elevator with the doors half open onto a dim wet corridor, a ghostly woman in a white saree with long black hair standing far down the corridor, tube light, horror film still"
+ },
+ {
+  "id": "blood",
+  "kind": "plate",
+  "w": 1024,
+  "h": 1024,
+  "seed": 3,
+  "prompt": "thick fresh dark red blood splattered across a sheet of glass and running down in drips, pure black background, nothing else, high contrast macro photo"
  }
 ]

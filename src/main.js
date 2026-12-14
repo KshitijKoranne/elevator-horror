@@ -6,6 +6,7 @@ import { audio } from './audio.js';
 const $ = id => document.getElementById(id);
 const canvas = $('c');
 const S = createStage(canvas);
+if (S.mobile) $('hud-hint').textContent = 'Let them in. Tap CLOSE to go down.';
 
 // ---------- save ----------
 const save = Object.assign({ unlocked: 0, best: {}, gore: true, quality: S.quality, vol: 0.8 }, JSON.parse(localStorage.getItem('lfd-save') || '{}'));
@@ -99,7 +100,7 @@ async function startRun(b, s) {
   $('hud-hint').style.opacity = 0.6;
   updateHud();
   menuMusic(false);
-  show(null);
+  show(null); $('hud').style.opacity = 1;
   $('fade').style.opacity = 0;
 }
 
@@ -200,7 +201,7 @@ function caught(a) {
   }
   G.phase = 'dead'; G.t = 0; G.dead = true;
   a.state = 'kill';
-  S.loadScare(a.type); scare = { t: 0 };
+  S.loadScare(a.type); scare = { t: 0, gore: save.gore }; $('hud').style.opacity = 0;
   audio.play('scream', { vol: 1 }); audio.play('sting1', { vol: 1 }); audio.play(save.gore ? 'splat' : 'hit1', { vol: 1, delay: 0.35 });
   flash = save.gore ? 1 : 0.5; shake = 1;
 }
