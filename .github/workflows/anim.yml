@@ -42,12 +42,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { pattern: 'anim-*', path: /tmp/anim, merge-multiple: true }
-      - run: |
-          cp /tmp/anim/* public/art/ 2>/dev/null || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/art
-          git diff --cached --quiet && exit 0
-          git commit -q -m "Add walk animations [skip ci]"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+        with: { pattern: 'anim-*', path: /tmp/anim }
+      - run: tools/art/commit.sh /tmp/anim "Add walk animations [skip ci]"

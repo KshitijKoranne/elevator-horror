@@ -1,0 +1,14 @@
+name: save-art
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: 'art or anim run id whose files to commit', required: true }
+permissions: { contents: write, actions: read }
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { run-id: '${{ inputs.run }}', github-token: '${{ github.token }}', path: /tmp/art }
+      - run: tools/art/commit.sh /tmp/art "Add generated art [skip ci]"

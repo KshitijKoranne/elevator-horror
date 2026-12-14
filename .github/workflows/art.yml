@@ -3,9 +3,6 @@ on:
   workflow_dispatch:
     inputs:
       shards: { description: 'parallel machines', default: '4' }
-  push:
-    branches: [main]
-    paths: ['tools/art/jobs.json', 'tools/art/gen.py', '.github/workflows/art.yml']
 permissions: { contents: write }
 concurrency: { group: art, cancel-in-progress: false }
 env: { NSHARD: '4' }
@@ -44,14 +41,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { pattern: 'art-*', path: '/tmp/art' }
-      - name: commit
-        run: |
-          for d in /tmp/art/*/; do cp -r "$d". .; done
-          ls public/art art-src 2>/dev/null
-          python3 -c "import json,pathlib;p=pathlib.Path('public/art');(p/'index.json').write_text(json.dumps({'files':sorted(x.stem for x in p.glob('*.webp'))}))"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/art art-src
-          git diff --cached --quiet && exit 0
-          git commit -q -m "Add generated art [skip ci]"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - run: tools/art/commit.sh /tmp/art "Add generated art [skip ci]"
