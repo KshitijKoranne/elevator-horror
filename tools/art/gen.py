@@ -49,6 +49,18 @@ def video(img, prompt, path):
             print('video fail', attempt, str(e)[:300]); time.sleep(60)
     raise RuntimeError('no video')
 
+def loop(cells):
+    # find the stretch that closes into the smoothest loop
+    if len(cells) < 12: return cells + cells[-2:0:-1]
+    small = [c.resize((32, 64)).convert('LA') for c in cells]
+    def diff(a, b): return sum(abs(x[0] - y[0]) + abs(x[1] - y[1]) for x, y in zip(a.getdata(), b.getdata()))
+    best = None
+    for i in range(len(cells) - 8):
+        for j in range(i + 8, min(len(cells), i + 24)):
+            d = diff(small[i], small[j])
+            if best is None or d < best[0]: best = (d, i, j)
+    return cells[best[1]:best[2]]
+
 def sprite(job, raw):
     from rembg import remove, new_session
     img = raw / 'still.png'
@@ -60,10 +72,13 @@ def sprite(job, raw):
     ses = new_session('isnet-general-use')
     cuts = [remove(Image.open(f).convert('RGB'), session=ses) for f in sorted(fr.glob('*.png'))]
     H = job.get('cellh', 512)
-    boxes = [c.getbbox() for c in cuts]
+    fh = cuts[0].height
+    # keep frames where the whole body is in view
+    keep = [(c, b) for c in cuts if (b := c.getbbox()) and b[3] < fh - 4 and b[1] > 2]
     cells = []
-    for c, b in zip(cuts, boxes):
+    for c, b in keep:
         c = c.crop(b); c = c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS); cells.append(c)
+    cells = loop(cells)
     W = max(c.width for c in cells)
     sheet = Image.new('RGBA', (W * len(cells), H))
     for i, c in enumerate(cells): sheet.paste(c, (i * W + (W - c.width) // 2, 0))

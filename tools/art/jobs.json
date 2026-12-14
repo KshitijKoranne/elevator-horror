@@ -1,9 +1,102 @@
 [
- {"id":"test-corridor-flux","kind":"plate","src":["flux"],"w":1344,"h":768,
-  "prompt":"view from inside an open old elevator looking straight down a long narrow residential corridor of a 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, flickering tube lights, steel grille doors on flats, symmetric one-point perspective, empty, no people"},
- {"id":"test-corridor-poll","kind":"plate","src":["poll"],"w":1344,"h":768,
-  "prompt":"view from inside an open old elevator looking straight down a long narrow residential corridor of a 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, flickering tube lights, steel grille doors on flats, symmetric one-point perspective, empty, no people"},
- {"id":"test-man","kind":"sprite","src":["flux","poll"],"w":768,"h":1344,
-  "prompt":"full body photo of a tired middle-aged Indian man in a sweat-stained office shirt and trousers carrying a cloth bag, standing facing the camera, centered, whole body visible head to feet, plain flat grey studio background, even soft light",
-  "motion":"the man runs straight toward the camera in fear, the camera moves backward at the same speed so he stays the same size and centered, plain grey background stays still"}
+ {
+  "id": "lift-mumbai",
+  "kind": "plate",
+  "w": 1536,
+  "h": 1536,
+  "seed": 7,
+  "prompt": "first person view from the back of a small closed elevator car, the closed sliding doors are straight ahead in the exact center of the image, symmetric, the doors fill the middle third of the frame, side walls and floor and ceiling light visible, wide angle, old Indian residential tower elevator, dented brushed steel doors with scratches and stickers, cracked laminate walls with stains, a round button panel on the right wall, one weak tube light, monsoon damp, grime"
+ },
+ {
+  "id": "lift-kolkata",
+  "kind": "plate",
+  "w": 1536,
+  "h": 1536,
+  "seed": 7,
+  "prompt": "first person view from the back of a small closed elevator car, the closed sliding doors are straight ahead in the exact center of the image, symmetric, the doors fill the middle third of the frame, side walls and floor and ceiling light visible, wide angle, very old colonial hospital service elevator, heavy cream painted steel doors with chipped paint and rust, a dirty wheeled stretcher rail on the wall, old brass button panel on the right wall, single yellow bulb in a cage, bleach stains"
+ },
+ {
+  "id": "lift-gurugram",
+  "kind": "plate",
+  "w": 1536,
+  "h": 1536,
+  "seed": 7,
+  "prompt": "first person view from the back of a small closed elevator car, the closed sliding doors are straight ahead in the exact center of the image, symmetric, the doors fill the middle third of the frame, side walls and floor and ceiling light visible, wide angle, modern glass office tower elevator, mirror steel doors with smudges, black glass walls, a digital panel on the right wall, cold LED strip light, most lights off, red emergency light glow"
+ },
+ {
+  "id": "cor-mumbai-1",
+  "kind": "plate",
+  "w": 1344,
+  "h": 768,
+  "seed": 7,
+  "prompt": "view from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, 1970s Mumbai housing tower at night, monsoon damp, peeling green distemper walls, water stains, wet cracked terrazzo floor with reflections, flickering tube lights, steel grille doors on flats, slippers and a bucket by a door"
+ },
+ {
+  "id": "cor-kolkata-1",
+  "kind": "plate",
+  "w": 1344,
+  "h": 768,
+  "seed": 7,
+  "prompt": "view from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial Kolkata hospital ward corridor at night, high ceiling, chipped white tiles, green oil paint dado, empty iron wheelchair, stained floor, dim yellow bulbs, a ceiling fan, red emergency exit sign far away"
+ },
+ {
+  "id": "cor-gurugram-1",
+  "kind": "plate",
+  "w": 1344,
+  "h": 768,
+  "seed": 7,
+  "prompt": "view from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, dark open office floor of a glass IT tower in Gurugram at night, carpet, glass partitions, abandoned desks with monitors glowing, emergency lights only, rain on the windows, cold blue"
+ },
+ {
+  "id": "surv-man",
+  "kind": "sprite",
+  "w": 832,
+  "h": 1216,
+  "seed": 7,
+  "prompt": "full body photo of a tired middle-aged Indian man in a sweat-stained office shirt and trousers carrying a cloth bag, scared, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the man runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "surv-saree",
+  "kind": "sprite",
+  "w": 832,
+  "h": 1216,
+  "seed": 7,
+  "prompt": "full body photo of a young Indian woman in a cotton saree holding her slippers, terrified, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the woman runs in panic straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-shambler",
+  "kind": "sprite",
+  "w": 832,
+  "h": 1216,
+  "seed": 7,
+  "prompt": "full body photo of a rotting zombie of an Indian construction worker in torn vest and lungi, grey skin, milky eyes, bloody mouth, horror, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the zombie shambles slowly with a limp straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "mon-chudail",
+  "kind": "sprite",
+  "w": 832,
+  "h": 1216,
+  "seed": 7,
+  "prompt": "full body photo of a female ghost in a torn white saree with very long black hair covering her face, pale grey skin, feet turned backwards, horror, standing facing the camera, centered and small in the frame with lots of empty space above and below, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+  "motion": "the ghost glides slowly straight toward the camera, the camera dollies backward at the same speed so the figure stays the same size and fully in view, plain grey background, steady shot"
+ },
+ {
+  "id": "jump-shambler",
+  "kind": "plate",
+  "w": 1344,
+  "h": 768,
+  "seed": 7,
+  "prompt": "extreme close-up of a rotting zombie face lunging at the camera, Indian construction worker, grey torn skin, milky eyes, bloody open mouth, dark background, horror movie still"
+ },
+ {
+  "id": "jump-chudail",
+  "kind": "plate",
+  "w": 1344,
+  "h": 768,
+  "seed": 7,
+  "prompt": "extreme close-up of a screaming female ghost face lunging at the camera, long black wet hair, pale grey cracked skin, black eyes, dark background, horror movie still"
+ }
 ]
