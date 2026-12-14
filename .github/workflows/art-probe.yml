@@ -1,0 +1,39 @@
+name: art-probe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/art-probe.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q gradio_client huggingface_hub requests
+      - name: probe
+        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
+        run: |
+          python - <<'PY'
+          import os, requests, traceback
+          from huggingface_hub import whoami, HfApi
+          t = os.environ.get('HF_TOKEN')
+          print('token present:', bool(t))
+          try:
+              w = whoami(token=t); print('whoami ok:', w.get('type'), 'auth:', (w.get('auth') or {}).get('accessToken', {}).get('role'))
+              print('fine-grained scopes:', (w.get('auth') or {}).get('accessToken', {}).get('fineGrained', {}).get('scoped'))
+              print('global:', (w.get('auth') or {}).get('accessToken', {}).get('fineGrained', {}).get('global'))
+          except Exception as e: print('whoami failed:', e)
+          r = requests.get('https://image.pollinations.ai/prompt/a%20dark%20hospital%20corridor?width=512&height=512&nologo=true&model=flux', timeout=120)
+          print('pollinations:', r.status_code, r.headers.get('content-type'), len(r.content))
+          try:
+              from huggingface_hub import InferenceClient
+              img = InferenceClient(token=t).text_to_image('a dark hospital corridor, photo', model='black-forest-labs/FLUX.1-schnell')
+              print('hf inference flux ok', img.size)
+          except Exception as e: print('hf inference failed:', str(e)[:300])
+          from gradio_client import Client
+          for sp in ['black-forest-labs/FLUX.1-schnell', 'Lightricks/ltx-video-distilled', 'zerogpu-aoti/wan2-2-fp8da-aoti-faster', 'multimodalart/wan2-1-fast', 'not-lain/background-removal', 'trellis-community/TRELLIS', 'microsoft/TRELLIS.2']:
+              try:
+                  c = Client(sp, token=t, verbose=False)
+                  print('SPACE OK', sp); print(c.view_api(return_format='str', print_info=False)[:1500])
+              except Exception as e: print('SPACE FAIL', sp, str(e)[:200])
+          PY
