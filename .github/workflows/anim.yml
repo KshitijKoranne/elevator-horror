@@ -35,6 +35,7 @@ jobs:
           path: |
             public/art/${{ matrix.id }}.webp
             public/art/${{ matrix.id }}.json
+            public/art/dbg-${{ matrix.id }}.jpg
   commit:
     needs: anim
     if: always() && needs.anim.result != 'skipped'
