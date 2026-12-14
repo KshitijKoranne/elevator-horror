@@ -1,20 +1,16 @@
 import './style.css';
-import * as THREE from 'three';
-import { createRenderer, buildLift, buildCorridor, manager, COR } from './world.js';
+import { createStage, manager, DOOR_Z, FAR_Z } from './stage.js';
 import { BUILDINGS, TOTAL_SURVIVORS, makeRun, rng } from './levels.js';
-import { loadActors, Actor, DOOR_Z, FAR_Z } from './actors.js';
 import { audio } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('c');
-const R = createRenderer(canvas);
-const { scene, camera, fx } = R;
-const lift = buildLift(scene);
+const S = createStage(canvas);
 
 // ---------- save ----------
-const save = Object.assign({ unlocked: 0, best: {}, gore: true, quality: 'high', vol: 0.8 }, JSON.parse(localStorage.getItem('lfd-save') || '{}'));
+const save = Object.assign({ unlocked: 0, best: {}, gore: true, quality: S.quality, vol: 0.8 }, JSON.parse(localStorage.getItem('lfd-save') || '{}'));
 const store = () => localStorage.setItem('lfd-save', JSON.stringify(save));
-R.setQuality(save.quality); audio.vol = save.vol;
+S.setQuality(save.quality); audio.vol = save.vol;
 
 // ---------- screens ----------
 const screens = ['title', 'select', 'story', 'result', 'settings', 'loading'];
@@ -29,7 +25,7 @@ $('btn-play').onclick = () => { click(); renderSelect(); show('select'); };
 $('btn-settings').onclick = () => { click(); backTo = 'title'; show('settings'); };
 $('opt-gore').checked = save.gore; $('opt-quality').value = save.quality; $('opt-vol').value = save.vol;
 $('opt-gore').onchange = e => { save.gore = e.target.checked; store(); };
-$('opt-quality').onchange = e => { save.quality = e.target.value; R.setQuality(save.quality); store(); };
+$('opt-quality').onchange = e => { save.quality = e.target.value; S.setQuality(save.quality); store(); };
 $('opt-vol').oninput = e => { save.vol = +e.target.value; audio.setVol(save.vol); store(); };
 
 function renderSelect() {
@@ -78,36 +74,29 @@ if (shared) {
 }
 
 // ---------- world state ----------
-const corridors = {};
-let cor = null;
-async function useBuilding(id) {
-  if (!corridors[id]) corridors[id] = await buildCorridor(scene, id);
-  for (const k in corridors) corridors[k].group.visible = k === id;
-  cor = corridors[id];
-  scene.fog.color.set(cor.style.fog);
-}
-
 let actors = [];      // everything in the corridor this stop
-let riders = [];      // survivors standing in the lift
 let G = null;         // the current run
 let doorOpen = 0;
-let lightK = 1, lightTarget = 1;
-let shake = 0, flash = 0, danger = 0;
+let lightK = 1, lightTarget = 1, lightning = 0, liftLight = 1;
+let shake = 0, flash = 0, danger = 0, scare = null;
 let look = { x: 0, y: 0, tx: 0, ty: 0 };
 let time = 0;
 
+const SURV = { adult: ['surv-man', 'surv-saree', 'surv-guard', 'surv-techie'], child: ['surv-child'], elder: ['surv-elder'], doctor: ['surv-doctor'] };
+const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7 };
+const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.4, mimic: 1.3 };
+
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
-function clearRiders() { riders.forEach(a => a.dispose()); riders = []; }
 
 async function startRun(b, s) {
   show('loading');
-  await useBuilding(BUILDINGS[b].id);
-  clearActors(); clearRiders();
+  await S.setBuilding(BUILDINGS[b].id);
+  clearActors();
   const run = makeRun(b, s);
   G = { run, b, s, stop: -1, floor: 50, phase: 'ride', t: 0, saved: 0, lost: 0, doctor: 0, from: 50, to: run.stops[0].floor, rideLen: 0, dead: false };
   setRide(50, run.stops[0].floor);
   $('hud-stage').textContent = `${BUILDINGS[b].city} · Stage ${s + 1}`;
-  $('hud-hint').style.opacity = 0.55;
+  $('hud-hint').style.opacity = 0.6;
   updateHud();
   menuMusic(false);
   show(null);
@@ -117,48 +106,45 @@ async function startRun(b, s) {
 function setRide(from, to) {
   G.phase = 'ride'; G.t = 0; G.from = from; G.to = to;
   G.rideLen = Math.min(5, Math.max(2.4, (from - to) * 0.32)) * G.run.building.rideSec;
-  cor.group.visible = false;
+  $('btn-close').disabled = true;
 }
 
-function updateHud() { $('hud-saved').textContent = `${G.saved} / ${TOTAL_SURVIVORS} saved`; }
+function updateHud() { $('hud-saved').textContent = `${G.saved} / ${TOTAL_SURVIVORS}`; }
+function showFloor(f, moving) { $('hud-floor').textContent = String(f).padStart(2, '0'); $('hud-floor').classList.toggle('moving', moving); }
 
 // ---------- a stop ----------
-function arrive() {
+async function arrive() {
   G.stop++;
   const st = G.run.stops[G.stop];
   G.floor = st.floor; G.st = st;
-  lift.disp.draw(st.floor, false);
-  cor.group.visible = true;
-  cor.dress(st.floor, save.gore);
+  showFloor(st.floor, false);
+  G.phase = 'wait';
+  await S.setCorridor(st.floor);
   clearActors();
   const r = rng(st.floor * 131 + G.b * 7 + G.s);
-  // survivors
   for (const sv of st.survivors) {
-    const a = new Actor('survivor', { kind: sv.kind, rand: r });
-    a.kind = sv.kind; a.speed = { child: 2.8, elder: 2.7 }[sv.kind] || 3;
+    const list = SURV[sv.kind] || SURV.adult;
+    const a = S.sprite(list[Math.floor(r() * list.length)], { height: HEIGHT[sv.kind] || 1.7 });
+    a.type = 'survivor'; a.kind = sv.kind; a.speed = { child: 2.8, elder: 2.4 }[sv.kind] || 3;
     a.delay = sv.delay; a.state = 'wait';
-    const door = cor.sideDoors.find(d => Math.abs(d.z - sv.z) < 1.4);
-    if (door) { a.root.position.set(door.s * 1.25, 0, door.z); a.fromDoor = door; }
-    else a.root.position.set(sv.x * 0.6, 0, Math.max(sv.z, FAR_Z));
-    a.root.rotation.y = 0;
-    a.play('Idle_Loop', 0);
-    a.path = [[a.root.position.x * 0.3, -1.2], [0, DOOR_Z + 0.1]];
-    actors.push(a); scene.add(a.root);
+    a.pos.set(sv.x * 0.6, 0, Math.max(sv.z, FAR_Z));
+    actors.push(a);
   }
-  // monsters
   for (const m of st.monsters) {
-    const a = new Actor(m.type, { gore: save.gore, rand: r });
+    const a = S.sprite('mon-' + m.type, { height: HEIGHT[m.type] || 1.75, ghost: m.type === 'chudail' || m.type === 'nurse' ? 1 : 0 });
+    a.type = m.type;
     setupMonster(a, m, r);
-    actors.push(a); scene.add(a.root);
+    actors.push(a);
   }
-  // lights for this floor
-  lightTarget = st.dark ? 0.12 : 1;
+  if (st.monsters[0]) S.loadScare(st.monsters[0].type);
+  lightTarget = st.dark ? 0.22 : 1;
   G.ghostly = st.monsters.some(m => m.type === 'chudail' || m.type === 'nurse');
   G.phase = 'opening'; G.t = 0; G.blinkT = 1.2; G.bangT = 0;
+  $('btn-close').disabled = false;
   audio.play('ding', { vol: 0.8 });
   audio.play('door', { vol: 0.7, delay: 0.25 });
   audio.loop('motor', 0);
-  if (cor.style.end === 'window') audio.loop('rain', 0.35);
+  if (G.run.building.id !== 'kolkata') audio.loop('rain', 0.35);
 }
 
 const BASE = { shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3 };
@@ -167,20 +153,12 @@ function setupMonster(a, m, r) {
   if (m.type === 'bloater') a.lunge = [6, 4];
   if (m.type === 'mimic') a.lunge = [2.6, 7];
   if (m.type === 'crawler') a.lunge = [2.2, 5];
-  let x = m.x != null ? m.x * 0.5 : (r() - 0.5) * 1.2, z = FAR_Z;
-  if ((m.type === 'shambler' || m.type === 'runner') && r() < 0.45) {
-    const d = cor.sideDoors[Math.floor(r() * cor.sideDoors.length)];
-    a.fromDoor = d; x = d.s * 1.25; z = d.z;
-  }
-  a.startZ = z; a.x0 = x;
-  a.root.position.set(x, 0, z);
-  a.root.rotation.y = 0;
-  const anim = { shambler: ['Walk_Loop', 0.75], runner: ['Sprint_Loop', 1.1], bloater: ['Walk_Loop', 0.55], chudail: ['Walk_Formal_Loop', 0.5], nurse: ['Walk_Formal_Loop', 1], crawler: ['Crouch_Fwd_Loop', 1.4], vetal: ['Crouch_Idle_Loop', 1], mimic: ['Jog_Fwd_Loop', 1] }[m.type];
-  a.walkAnim = anim; a.play(m.type === 'vetal' ? 'Crouch_Idle_Loop' : 'Idle_Loop', 0);
-  if (m.type === 'vetal') { // hangs upside down from the ceiling right outside the lift
-    a.root.position.set(0, COR.h - 0.05, -2.9); a.root.rotation.z = Math.PI; a.state = 'hang';
-  }
-  if (m.type === 'crawler') { a.root.position.y = COR.h; a.root.rotation.z = Math.PI; a.ceil = true; }
+  const x = m.x != null ? m.x * 0.5 : (r() - 0.5) * 1.2;
+  a.startZ = FAR_Z; a.x0 = x;
+  a.pos.set(x, 0, FAR_Z);
+  a.hold = true;
+  if (m.type === 'vetal') { a.pos.set(0, 0, -2.9); a.ceiling = true; a.state = 'hang'; a.gait = 0; }
+  if (m.type === 'crawler') a.ceiling = true;
 }
 
 // where a stalker should be at time t, so it reaches the door exactly at m.arrive
@@ -196,24 +174,17 @@ function zAt(a, t) {
 function closeDoors() {
   if (!G || (G.phase !== 'open' && G.phase !== 'opening')) return;
   G.phase = 'closing';
+  $('btn-close').disabled = true;
   audio.play('door', { vol: 0.8, rate: 1.15 });
   $('hud-hint').style.opacity = 0;
 }
 
 function depart() {
-  // anyone still outside is left behind
   for (const a of actors) if (a.type === 'survivor' && !a.inside) {
     G.lost++;
-    audio.play(Math.random() < 0.5 ? 'scream' : 'hurt', { vol: 0.5, pos: [a.root.position.x, a.root.position.z], delay: 0.6 + Math.random() });
+    audio.play(Math.random() < 0.5 ? 'scream' : 'hurt', { vol: 0.5, pos: [a.pos.x, a.pos.z], delay: 0.6 + Math.random() });
   }
-  // move the people who got in to standing places in the lift
-  const inNow = actors.filter(a => a.type === 'survivor' && a.inside);
-  actors = actors.filter(a => !inNow.includes(a));
   clearActors();
-  for (const a of inNow) riders.push(a);
-  while (riders.length > 5) riders.shift().dispose();
-  const SL = [[-0.68, 0.75], [0.68, 0.8], [-0.7, 1.3], [0.7, 1.35], [-0.45, 0.4]];
-  riders.forEach((a, i) => { a.root.position.set(SL[i][0], 0, SL[i][1]); a.root.rotation.set(0, Math.PI + (SL[i][0] > 0 ? 0.5 : -0.5), 0); a.play('Idle_Loop', 0.4); a.path = []; });
   audio.loop('rain', 0.08);
   const next = G.run.stops[G.stop + 1];
   if (next) setRide(G.floor, next.floor);
@@ -222,16 +193,16 @@ function depart() {
 
 function caught(a) {
   if (G.doctor > 0) { // the doctor shoves it back out once
-    G.doctor--; a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.root.position.z = -3.5;
+    G.doctor--; a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.pos.z = -3.5;
     audio.play('hit1', { vol: 1 }); audio.play('growl2', { vol: 0.8, pos: [0, -1] });
     flash = 0.35; shake = 0.4;
     return;
   }
   G.phase = 'dead'; G.t = 0; G.dead = true;
-  a.state = 'kill'; a.root.rotation.set(0, Math.PI, 0); a.root.position.y = 0;
-  a.play(a.type === 'mimic' || a.type === 'runner' ? 'Sprint_Loop' : 'Hit_Chest', 0.05, 1.6);
+  a.state = 'kill';
+  S.loadScare(a.type); scare = { t: 0 };
   audio.play('scream', { vol: 1 }); audio.play('sting1', { vol: 1 }); audio.play(save.gore ? 'splat' : 'hit1', { vol: 1, delay: 0.35 });
-  flash = 1; shake = 1;
+  flash = save.gore ? 1 : 0.5; shake = 1;
 }
 
 function endRun() {
@@ -268,19 +239,20 @@ $('btn-menu').onclick = () => { click(); renderSelect(); show('select'); };
 $('btn-share').onclick = () => open(`https://x.com/intent/post?text=${encodeURIComponent(G.shareText)}&url=${encodeURIComponent(G.shareUrl)}`, '_blank', 'noopener');
 
 // ---------- input ----------
-addEventListener('pointermove', e => { look.tx = -(e.clientX / innerWidth - 0.5) * 0.55; look.ty = -(e.clientY / innerHeight - 0.5) * 0.28; });
-canvas.addEventListener('pointerdown', closeDoors);
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { look.tx = (e.clientX / innerWidth - 0.5); look.ty = -(e.clientY / innerHeight - 0.5); } });
+$('btn-close').addEventListener('pointerdown', e => { e.preventDefault(); closeDoors(); });
 addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { if (G && !$('hud').hidden) { e.preventDefault(); closeDoors(); } } });
 
 // ---------- per frame ----------
 function tickRun(dt) {
   G.t += dt;
   const B = G.run.building;
+  if (G.phase === 'wait') return;
   if (G.phase === 'ride') {
     const k = Math.min(1, G.t / G.rideLen);
-    const f = Math.round(G.from - (G.from - G.to) * k);
-    lift.disp.draw(f, true);
-    shake = Math.max(shake, 0.06);
+    showFloor(Math.round(G.from - (G.from - G.to) * k), true);
+    shake = Math.max(shake, 0.05);
+    liftLight = Math.random() < 0.015 ? 0.45 : 1;
     audio.loop('motor', 0.35, 0.9); audio.loop('hum', 0.25);
     doorOpen = 0;
     if (k >= 1) {
@@ -289,8 +261,9 @@ function tickRun(dt) {
     }
     return;
   }
-  if (G.phase === 'over') { if (G.t > 1.2) { $('fade').style.opacity = 1; } if (G.t > 2.2) { G.phase = 'done'; endRun(); } return; }
-  if (G.phase === 'dead') { if (G.t > 1.1) $('fade').style.opacity = 1; if (G.t > 2.4) { G.phase = 'done'; endRun(); } }
+  liftLight = 1;
+  if (G.phase === 'over') { if (G.t > 1.2) $('fade').style.opacity = 1; if (G.t > 2.2) { G.phase = 'done'; endRun(); } return; }
+  if (G.phase === 'dead') { scare.t += dt; if (G.t > 1.3) $('fade').style.opacity = 1; if (G.t > 2.6) { G.phase = 'done'; scare = null; endRun(); } return; }
   if (G.phase === 'opening') { doorOpen = Math.min(1, doorOpen + dt / 1.1); if (doorOpen >= 1) G.phase = 'open'; }
   if (G.phase === 'closing') {
     doorOpen = Math.max(0, doorOpen - dt / (B.doorTime * 0.9));
@@ -298,7 +271,7 @@ function tickRun(dt) {
   }
   if (G.phase === 'shut' && G.t > 0.9) depart();
 
-  // lights: flicker, ghost blackouts
+  // lights: flicker, ghost blackouts, lightning outside
   const t = G.t;
   if (G.ghostly && (G.phase === 'open' || G.phase === 'opening')) {
     G.blinkT -= dt;
@@ -306,95 +279,85 @@ function tickRun(dt) {
   }
   if (G.blackout > 0) G.blackout -= dt;
   const dark = G.blackout > 0;
-  lightK = dark ? 0.02 : lightTarget * (Math.random() < 0.03 ? 0.4 : 1);
+  lightK = dark ? 0.03 : lightTarget * (Math.random() < 0.03 ? 0.45 : 1);
+  if (B.id !== 'kolkata' && doorOpen > 0.5 && Math.random() < dt * 0.1) { lightning = 1; audio.play('thunder', { vol: 0.6, delay: 0.4 + Math.random() }); }
 
-  // people and things in the corridor
   let nearest = 99;
   for (const a of actors) {
-    a.update(dt, time);
     if (a.type === 'survivor') tickSurvivor(a, dt, t);
-    else if (a.state !== 'kill') { tickMonster(a, dt, t, dark); if (a.root.visible) nearest = Math.min(nearest, -a.root.position.z); }
-    else { // jumpscare: lunge into the camera
-      a.root.position.lerp(new THREE.Vector3(0, -0.1, 1.15), Math.min(1, dt * 9));
-    }
+    else { tickMonster(a, dt, t, dark); if (a.visible) nearest = Math.min(nearest, -a.pos.z); }
   }
-  danger += ((G.phase === 'dead' ? 1 : Math.max(0, 1 - (nearest - 1) / 9)) - danger) * Math.min(1, dt * 3);
+  danger += ((Math.max(0, 1 - (nearest - 1) / 9)) - danger) * Math.min(1, dt * 3);
   audio.loop('breath', danger > 0.55 ? (danger - 0.5) * 1.2 : 0);
-  if (G.phase === 'shut' || G.phase === 'ride') danger *= 0.9;
+  if (G.phase === 'shut') danger *= 0.9;
+}
+
+// walk toward (x, z); true when there
+function walk(a, x, z, speed, dt) {
+  const dx = x - a.pos.x, dz = z - a.pos.z, d = Math.hypot(dx, dz), s = speed * dt;
+  if (d <= s) { a.pos.x = x; a.pos.z = z; return true; }
+  a.pos.x += dx / d * s; a.pos.z += dz / d * s; return false;
 }
 
 function tickSurvivor(a, dt, t) {
-  if (a.inside) { // walk to a free spot inside, then turn and wait
-    if (!a.move(dt, 1.6)) a.play('Walk_Loop', 0.2); else { a.play('Idle_Loop', 0.3); a.face(0, -3, dt, 4); }
-    return;
-  }
+  if (a.inside) { a.enter = Math.min(1, a.enter + dt * 1.6); a.gait = 1.6; return; }
   if (a.state === 'wait') {
+    a.hold = true; a.gait = 0;
     if (t > a.delay) {
-      a.state = 'run'; a.play('Jog_Fwd_Loop', 0.15, a.speed / 3);
-      if (a.fromDoor) { a.fromDoor.open = 1; audio.play('creak', { vol: 0.5, pos: [a.root.position.x, a.root.position.z] }); }
-      audio.play(Math.random() < 0.5 ? 'hurt' : 'step', { vol: 0.35, rate: 0.8 + Math.random() * 0.3, pos: [a.root.position.x, a.root.position.z] });
+      a.state = 'run'; a.hold = false; a.rate = a.speed / 3; a.gait = a.speed * 0.75;
+      audio.play(Math.random() < 0.5 ? 'hurt' : 'step', { vol: 0.35, rate: 0.8 + Math.random() * 0.3, pos: [a.pos.x, a.pos.z] });
     }
     return;
   }
   if (a.state === 'run') {
     a.stepT = (a.stepT || 0) - dt;
-    if (a.stepT <= 0) { a.stepT = 0.33; audio.play('step', { vol: 0.35, rate: 0.9 + Math.random() * 0.25, pos: [a.root.position.x, a.root.position.z] }); }
-    const done = a.move(dt, a.speed);
-    if (done || a.root.position.z > DOOR_Z - 0.05) {
+    if (a.stepT <= 0) { a.stepT = 0.33; audio.play('step', { vol: 0.35, rate: 0.9 + Math.random() * 0.25, pos: [a.pos.x, a.pos.z] }); }
+    if (walk(a, 0, DOOR_Z, a.speed, dt)) {
       if (doorOpen > 0.38) {
         a.inside = true; G.saved++; updateHud();
         if (a.kind === 'doctor') G.doctor++;
-        const SL = [[-0.6, 0.7], [0.6, 0.75], [-0.62, 1.25], [0.62, 1.3], [-0.3, 0.55], [0.3, 0.6]];
-        const n = actors.filter(x => x.inside).length - 1;
-        a.path = [[0, 0.35], SL[n % SL.length]];
-      } else { a.state = 'stuck'; a.play('Push_Loop', 0.2); }
+      } else { a.state = 'stuck'; a.hold = true; a.gait = 0; }
     }
     return;
   }
-  if (a.state === 'stuck') a.face(0, 1, dt);
+  if (a.state === 'stuck' && doorOpen > 0.38 && G.phase !== 'closing') a.state = 'run';
 }
 
 function tickMonster(a, dt, t, dark) {
-  const type = a.type, p = a.root.position;
+  const type = a.type, p = a.pos;
   if (type === 'vetal') {
     const left = a.m.arrive - t;
+    a.sway = Math.sin(time * 0.7) * 0.25;
     if (a.state === 'hang') {
-      a.root.rotation.y = Math.sin(time * 0.7) * 0.3;
       if (left < 1.6 && !a.warned) { a.warned = true; audio.play('fcreak', { vol: 0.9, pos: [0, -2.9] }); audio.play('growl1', { vol: 0.5, pos: [0, -2.9], rate: 0.7 }); }
-      if (left < 0.55) { a.state = 'drop'; a.root.rotation.set(0, 0, 0); p.y = 0; p.z = -2.6; a.play('Sprint_Loop', 0.05, 1.3); audio.play('screech', { vol: 0.9, pos: [0, -2.5] }); }
-      return;
-    }
-    p.z = Math.min(DOOR_Z, -2.6 + (0.55 - Math.max(0, left)) * 4.1);
+      if (left < 0.55) { a.state = 'drop'; a.ceiling = false; a.sway = 0; p.z = -2.6; a.gait = 2.5; audio.play('screech', { vol: 0.9, pos: [0, -2.5] }); }
+    } else p.z = Math.min(DOOR_Z, -2.6 + (0.55 - Math.max(0, left)) * 4.1);
   } else if (type === 'chudail' || type === 'nurse') {
     // they only move in the dark: you see them jump closer after a blackout
     const z = zAt(a, t);
-    const mustMove = z > -2.2 || dark || (type === 'chudail' && Math.random() < 0.002);
-    if (type === 'nurse') { a.frozen = !dark && z < -2.2; if (z > -2.2) { G.blackout = Math.max(G.blackout || 0, Math.random() < 0.3 ? 0.12 : 0); } }
-    if (mustMove) p.z = z;
-    a.root.visible = type === 'nurse' || !dark;
-    if (type === 'chudail') { p.y = 0.12 + Math.sin(time * 1.4) * 0.05; if (!a.hum) { a.hum = 1; audio.play('ghost1', { vol: 0.7, pos: [p.x, p.z], rate: 0.8 }); } }
-    if (p.z > a.startZ + 0.1) a.play(...a.walkAnim);
+    if (type === 'nurse' && z > -2.2) G.blackout = Math.max(G.blackout || 0, Math.random() < 0.3 ? 0.12 : 0);
+    if (z > -2.2 || dark || (type === 'chudail' && Math.random() < 0.002)) p.z = z;
+    a.visible = type === 'nurse' || !dark;
+    a.hold = !dark && z < -2.2; a.gait = type === 'nurse' ? GAIT.nurse : 0;
+    if (type === 'chudail') { p.y = 0.1 + Math.sin(time * 1.4) * 0.05; if (!a.hum) { a.hum = 1; audio.play('ghost1', { vol: 0.7, pos: [p.x, p.z], rate: 0.8 }); } }
   } else {
     p.z = zAt(a, t);
     if (p.z > a.startZ + 0.05) {
       if (!a.moving) {
-        a.moving = true; a.play(...a.walkAnim);
-        if (a.fromDoor) a.fromDoor.open = 1;
+        a.moving = true; a.hold = false; a.gait = GAIT[type];
         const snd = { shambler: 'moan', runner: 'screech', bloater: 'growl1', crawler: 'screech', mimic: 'step' }[type];
         audio.play(snd, { vol: type === 'runner' ? 0.9 : 0.7, pos: [p.x, p.z], rate: type === 'crawler' ? 1.4 : 0.85 + Math.random() * 0.3 });
       }
-      if (a.fromDoor && p.z > a.startZ + 0.2) p.x += (a.x0 * 0.25 - p.x) * Math.min(1, dt * 3);
-    } else a.play(type === 'crawler' ? 'Crouch_Idle_Loop' : 'Idle_Loop');
+    }
     if (type === 'shambler' && Math.random() < dt * 0.25) audio.play('moan', { vol: 0.4, pos: [p.x, p.z], rate: 0.7 + Math.random() * 0.4 });
-    if (type === 'crawler' && a.ceil && p.z > -2.4) { a.ceil = false; a.root.rotation.z = 0; p.y = 0; audio.play('splat', { vol: 0.8, pos: [p.x, p.z] }); a.play('Sprint_Loop', 0.05, 1.2); }
+    if (type === 'crawler' && a.ceiling && p.z > -2.4) { a.ceiling = false; audio.play('splat', { vol: 0.8, pos: [p.x, p.z] }); a.gait = 3; }
     if (type === 'mimic') {
       a.twitch = p.z > -6 ? Math.min(1, (p.z + 6) / 2) : 0;
-      if (p.z > -2.8 && !a.revealed) { a.revealed = true; a.eyes.visible = true; a.eyeLight.intensity = 1.5; a.play('Sprint_Loop', 0.05, 1.3); audio.play('screech', { vol: 1, pos: [p.x, p.z], rate: 1.2 }); }
+      if (p.z > -2.8 && !a.revealed) { a.revealed = true; a.glow = 1; a.gait = 3; audio.play('screech', { vol: 1, pos: [p.x, p.z], rate: 1.2 }); }
     }
-    if (type === 'bloater' && p.z > DOOR_Z - 6 && !a.lunged) { a.lunged = true; a.play('Sprint_Loop', 0.2, 0.8); audio.play('growl2', { vol: 1, pos: [p.x, p.z], rate: 0.7 }); }
+    if (type === 'bloater' && p.z > DOOR_Z - 6 && !a.lunged) { a.lunged = true; a.gait = 1.4; audio.play('growl2', { vol: 1, pos: [p.x, p.z], rate: 0.7 }); }
     p.x += (0 - p.x) * Math.min(1, dt * (p.z > -4 ? 2 : 0.15));
   }
-  if (a.root.visible) a.face(p.x * 0.5, 1, dt, 5);
 
   // at the door
   if (p.z >= DOOR_Z - 0.02 && a.state !== 'bang') {
@@ -404,7 +367,7 @@ function tickMonster(a, dt, t, dark) {
         a.m.arrive = t + 0.9; a.startZ = -1.6; p.z = -1.6; return;
       }
       caught(a);
-    } else { a.state = 'bang'; a.play('Push_Loop', 0.2); }
+    } else { a.state = 'bang'; a.hold = true; }
   }
   if (a.state === 'bang') {
     G.bangT -= dt;
@@ -413,63 +376,42 @@ function tickMonster(a, dt, t, dark) {
 }
 
 // ---------- title backdrop ----------
-let titleShade = null;
+let title = null;
 async function boot() {
   manager.onProgress = (u, l, t) => { $('load-bar').style.width = (l / t * 100) + '%'; };
-  await Promise.all([loadActors(), useBuilding('mumbai')]);
-  cor.dress(37, save.gore);
-  titleShade = new Actor('shambler', { gore: save.gore });
-  titleShade.root.position.set(0.3, 0, -19); titleShade.play('Idle_Loop', 0);
-  scene.add(titleShade.root);
+  await S.init();
+  await S.setBuilding('mumbai');
+  await S.setCorridor(37);
+  title = S.sprite('mon-shambler', { height: 1.75 });
+  title.pos.set(0.15, 0, -19); title.hold = true;
   doorOpen = 1;
-  // compile shaders up front so the first stop does not stutter
-  R.renderer.compile(scene, camera);
   show('title');
   $('fade').style.opacity = 0;
 }
 
-const clock = new THREE.Clock();
-function frame() {
+let last = performance.now();
+function frame(now) {
   requestAnimationFrame(frame);
   if (window.__hold) return;
-  step(Math.min(clock.getDelta(), 0.05));
-  R.composer.render();
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  step(dt); draw(dt);
 }
-// test hook: run the game forward without drawing
-window.__lfd = { get G() { return G; }, startRun, closeDoors, scene, camera, R, look, step(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); }, render() { R.composer.render(); } };
+function draw(dt) {
+  S.render(dt, { door: doorOpen, light: lightK, lightning, liftLight, look, shake, danger, flash, scare });
+}
+// test hook: run the game forward
+window.__lfd = { get G() { return G; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
 function step(dt) {
   time += dt;
   if (G && G.phase !== 'done') tickRun(dt);
-  else if (titleShade) { titleShade.update(dt, time); lightK = Math.random() < 0.02 ? 0.3 : 1; doorOpen = 1; }
-
-  lift.setDoor(doorOpen);
-  lift.setLight(G && G.phase === 'ride' && Math.random() < 0.01 ? 0.5 : 1);
-  if (cor) {
-    cor.lights.forEach((l, i) => {
-      const k = lightK * (l.flick > 0 ? (Math.random() < 0.5 ? 0.1 : 1) : 1);
-      if (Math.random() < 0.002) l.flick = 0.3; l.flick -= dt;
-      l.L.intensity = l.base * k; l.glow.forEach(m => m.emissiveIntensity = 2.5 * k);
-    });
-    cor.fans.forEach(f => f.rotation.y += dt * 2.2);
-    cor.sideDoors.forEach(d => { if (d.open) d.hinge.rotation.y += (-d.s * 1.3 - d.hinge.rotation.y) * Math.min(1, dt * 4); });
-    if (cor.lightning) {
-      cor.lightning.intensity *= 0.82;
-      if (cor.style.end === 'window' && doorOpen > 0.5 && Math.random() < dt * 0.12) { cor.lightning.intensity = 60; audio.play('thunder', { vol: 0.6, delay: 0.4 + Math.random() }); }
-    }
-  }
-  riders.forEach(a => a.update(dt, time));
-
-  // camera: look around a little, breathe, shake
-  look.x += (look.tx - look.x) * Math.min(1, dt * 4); look.y += (look.ty - look.y) * Math.min(1, dt * 4);
+  else { lightK = Math.random() < 0.02 ? 0.35 : 1; doorOpen = 1; liftLight = 1; if (title) title.visible = true; }
+  if (G && title) { title.dispose(); title = null; }
+  lightning *= Math.pow(0.02, dt);
+  look.x += (look.tx - look.x) * Math.min(1, dt * 3); look.y += (look.ty - look.y) * Math.min(1, dt * 3);
+  if (S.mobile) { look.tx = Math.sin(time * 0.23) * 0.25; look.ty = Math.sin(time * 0.17) * 0.15; }
   shake *= Math.pow(0.02, dt);
-  const sh = shake * 0.035;
-  camera.position.set(Math.sin(time * 0.6) * 0.01 + (Math.random() - 0.5) * sh, 1.62 + Math.sin(time * 1.1) * 0.008 + (Math.random() - 0.5) * sh, 1.75);
-  camera.rotation.set(look.y, look.x, (Math.random() - 0.5) * sh * 0.5, 'YXZ');
-
   flash *= Math.pow(0.05, dt);
-  fx.uniforms.time.value = time; fx.uniforms.danger.value = danger; fx.uniforms.flash.value = flash;
 }
 
-R.resize();
-frame();
+requestAnimationFrame(frame);
 boot();

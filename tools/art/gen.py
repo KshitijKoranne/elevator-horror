@@ -12,7 +12,8 @@ OUT, SRC, RAW = Path('public/art'), Path('art-src'), Path('/tmp/art-raw')
 for d in (OUT, SRC, RAW): d.mkdir(parents=True, exist_ok=True)
 SHARD, NSHARD = int(os.environ.get('SHARD', 0)), int(os.environ.get('NSHARD', 1))
 STYLE = 'photograph, 35mm film, realistic, gritty, high detail, natural grain, dim practical light'
-jobs = [j for i, j in enumerate(json.loads(Path('tools/art/jobs.json').read_text())) if i % NSHARD == SHARD]
+ALL = json.loads(Path('tools/art/jobs.json').read_text())
+jobs = [j for i, j in enumerate(ALL) if i % NSHARD == SHARD]
 
 def still_path(job): return (SRC if job['kind'] == 'sprite' else RAW) / f"{job['id']}.png"
 def need_still(job):
@@ -21,6 +22,10 @@ def need_still(job):
 
 if '--count' in sys.argv:
     print(sum(need_still(j) for j in jobs)); sys.exit()
+if '--todo-anim' in sys.argv:  # sprites that are still cut-outs
+    ids = [j['id'] for j in ALL if j['kind'] == 'sprite' and (SRC / f"{j['id']}.png").exists()
+           and json.loads((OUT / f"{j['id']}.json").read_text() if (OUT / f"{j['id']}.json").exists() else '{"still":true}').get('still')]
+    print(json.dumps(ids)); sys.exit()
 
 def still(job, path):
     p = f"{job['prompt']}, {STYLE}"
@@ -89,6 +94,25 @@ def sprite(job):
     except Exception as e:
         print('clip skipped', job['id'], str(e)[:160], flush=True)
     if not meta.exists(): write_sheet(job, [cut(Image.open(img))], 1, True); print('cut-out ok', job['id'])
+
+def cpu_clip(job, path):
+    # FastWan 2.2 TI2V 5B on this machine's CPU: 3 steps, 480x832, about 3 seconds
+    cmd = [os.environ['SD'], '-M', 'vid_gen', '--diffusion-model', os.environ['SD_WAN'], '--type', 'q8_0',
+           '--vae', os.environ['SD_WVAE'], '--t5xxl', os.environ['SD_UMT5'], '-i', str(still_path(job)),
+           '-p', job['motion'], '--sampling-method', 'lcm', '--steps', '3', '--cfg-scale', '1',
+           '--sigmas', '1,0.757,0.522,0', '-W', '480', '-H', '832', '--video-frames', str(job.get('frames', 49)),
+           '--fps', '16', '--vae-tiling', '--vae-tile-size', '256x256', '-t', str(os.cpu_count()), '-o', str(path), '-s', '7']
+    t = time.time(); r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode or not path.exists():
+        print(r.stdout[-3000:], r.stderr[-2000:]); raise RuntimeError('clip failed')
+    print('cpu clip ok', job['id'], f'{time.time() - t:.0f}s', flush=True)
+
+if '--anim' in sys.argv:  # one sprite, given by id
+    job = next(j for j in ALL if j['id'] == sys.argv[-1])
+    vid = RAW / f"{job['id']}.avi"; cpu_clip(job, vid)
+    video = lambda img, prompt, path: shutil.copy(vid, path)
+    (OUT / f"{job['id']}.json").exists() and (OUT / f"{job['id']}.json").unlink()
+    sprite(job); sys.exit()
 
 bad = 0
 for job in jobs:

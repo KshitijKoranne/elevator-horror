@@ -10,6 +10,7 @@
 <meta property="og:image" content="/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="/icon.svg">
 </head>
 <body>
@@ -17,8 +18,10 @@
 
 <div id="hud" hidden>
   <div id="hud-stage"></div>
+  <div id="hud-floor">50</div>
   <div id="hud-saved"></div>
-  <div id="hud-hint">Click or press Space to shut the doors</div>
+  <div id="hud-hint">Let them in. Press CLOSE or Space to go down.</div>
+  <button id="btn-close" aria-label="Close the doors">CLOSE</button>
 </div>
 
 <div id="fade"></div>

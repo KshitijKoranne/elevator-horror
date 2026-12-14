@@ -1,0 +1,53 @@
+name: anim
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [art]
+    types: [completed]
+permissions: { contents: write }
+concurrency: { group: anim, cancel-in-progress: false }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { ids: '${{ steps.p.outputs.ids }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - id: p
+        run: echo "ids=$(python tools/art/gen.py --todo-anim)" >> "$GITHUB_OUTPUT"
+  anim:
+    needs: plan
+    if: needs.plan.outputs.ids != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 16, matrix: { id: '${{ fromJSON(needs.plan.outputs.ids) }}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q huggingface_hub pillow "rembg[cpu]"
+      - env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}', GH_TOKEN: '${{ github.token }}', MODE: wan }
+        run: tools/art/sd_setup.sh
+      - run: python tools/art/gen.py --anim ${{ matrix.id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 'anim-${{ matrix.id }}'
+          path: |
+            public/art/${{ matrix.id }}.webp
+            public/art/${{ matrix.id }}.json
+  commit:
+    needs: anim
+    if: always() && needs.anim.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'anim-*', path: /tmp/anim, merge-multiple: true }
+      - run: |
+          cp /tmp/anim/* public/art/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/art
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Add walk animations [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done

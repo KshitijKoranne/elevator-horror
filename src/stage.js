@@ -15,11 +15,11 @@ const loader = new THREE.TextureLoader(manager);
 const ART = '/art/';
 
 // door opening in each lift photo, in image pixels: [left, top, right, bottom]
-// horizon = image y of eye level; k = how wide the corridor photo is drawn, in door widths
+// eye level sits 76% up the door (1.6 m of a 2.1 m door)
 const LIFTS = {
-  mumbai: { door: [540, 380, 996, 1170], horizon: 700, tint: [1, 0.97, 0.9] },
-  kolkata: { door: [540, 380, 996, 1170], horizon: 700, tint: [1, 0.93, 0.78] },
-  gurugram: { door: [540, 380, 996, 1170], horizon: 700, tint: [0.85, 0.92, 1.05] },
+  mumbai: { door: [558, 398, 992, 1322], tint: [1, 0.97, 0.9] },
+  kolkata: { door: [572, 382, 982, 1330], tint: [1, 0.93, 0.78] },
+  gurugram: { door: [550, 452, 1000, 1366], tint: [0.85, 0.92, 1.05] },
 };
 const COR_FOV = 68 * Math.PI / 180, EYE = 1.6, CEIL = 2.8;
 export const DOOR_Z = -0.35, FAR_Z = -23.4;
@@ -113,7 +113,14 @@ export function createStage(canvas) {
   for (const m of [doorL, doorR]) m.material.uniforms.clipMode.value = 1;
   lift.material.uniforms.clipMode.value = 2;
 
-  let L = null, P = 1536, door = null, corW = 1, f = 1, vp = new THREE.Vector2();
+  let L = null, P = 1536, door = null, corW = 1, f = 1, D0 = 3, vp = new THREE.Vector2();
+  const mood = new THREE.Color(0.6, 0.6, 0.6);
+  // soft shadow under feet
+  const sc = document.createElement('canvas'); sc.width = 64; sc.height = 16;
+  const sx = sc.getContext('2d'), gr = sx.createRadialGradient(32, 8, 0, 32, 8, 32);
+  gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  sx.setTransform(1, 0, 0, 0.25, 0, 6); sx.fillStyle = gr; sx.fillRect(0, 0, 64, 64);
+  const shadowTex = new THREE.CanvasTexture(sc);
   const sprites = new Set();
   let view = { w: 1, h: 1, cx: 0, cy: 0 };
 
@@ -137,7 +144,7 @@ export function createStage(canvas) {
       u.clip.value.copy(lift.material.uniforms.clip.value);
       m.scale.set(door.w / 2, door.h, 1);
     }
-    vp.set(door.cx, wy(L.horizon));
+    vp.set(door.cx, door.y0 + door.h * 0.76);
     stage.building = id;
     stage.corridors = index.files.filter(n => n.startsWith('cor-' + id + '-'));
     if (!stage.corridors.length) stage.corridors = index.files.filter(n => n.startsWith('cor-'));
@@ -150,14 +157,25 @@ export function createStage(canvas) {
     const t = await plate(id);
     const u = cor.material.uniforms;
     u.map.value = t;
-    // draw it big enough to fill the door, eye level on the lift's horizon
-    const aspect = t.image.height / t.image.width;
-    corW = Math.max(door.w * 2.1, (door.h * 1.15) / aspect);
-    cor.scale.set(corW, corW * aspect, 1);
+    // draw it big enough to fill the door, its vanishing point on the lift's eye level
+    const aspect = t.image.height / t.image.width, vpy = aspect > 1 ? 0.5 : 0.46;
+    const above = door.y1 - vp.y, below = vp.y - door.y0;
+    const corH = Math.max(above / vpy, below / (1 - vpy), door.w * 1.5 * aspect) * 1.06;
+    corW = corH / aspect;
+    cor.scale.set(corW, corH, 1);
     u.clip.value.set(door.x0, door.y0, door.x1, door.y1);
     u.clipMode.value = 1;
     f = (corW / 2) / Math.tan(COR_FOV / 2);
-    cor.userData.vpy = 0.46; // vanishing point height in the photo, from the top
+    D0 = f * 1.7 / (0.82 * door.h); // how far the threshold is from the photo's camera
+    cor.userData.vpy = vpy;
+    // match people to the corridor's light
+    const c = document.createElement('canvas'); c.width = c.height = 8;
+    const x = c.getContext('2d'); x.drawImage(t.image, 0, 0, 8, 8);
+    const px = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+    const m = Math.max(r, g, b) || 1, lum = (r + g + b) / (3 * 64 * 255);
+    const k = 0.42 + lum * 0.9;
+    mood.setRGB(r / m * k, g / m * k, b / m * k);
   }
 
   // a person or monster in the corridor; x, y in metres, z in game depth
@@ -173,10 +191,13 @@ export function createStage(canvas) {
       this.ghost = opt.ghost || 0;
       this.rate = 1; this.t = Math.random() * 10; this.visible = true; this.alpha = 1; this.glow = 0;
       this.hold = false; this.enter = 0; this.side = Math.random() < 0.5 ? -1 : 1;
+      this.gait = 0; this.sway = 0; this.twitch = 0; this.ph = Math.random() * 6;
       sheet(id).then(s => { this.s = s; this.u.map.value = s.tex; });
-      scene.add(this.mesh); sprites.add(this);
+      this.shadow = new THREE.Mesh(quad, layerMat(shadowTex)); this.shadow.visible = false;
+      this.shadow.material.uniforms.clipMode.value = 1;
+      scene.add(this.mesh, this.shadow); sprites.add(this);
     }
-    dispose() { scene.remove(this.mesh); this.mesh.material.dispose(); sprites.delete(this); }
+    dispose() { scene.remove(this.mesh, this.shadow); this.mesh.material.dispose(); this.shadow.material.dispose(); sprites.delete(this); }
   }
 
   function placeSprite(a, dt, light) {
@@ -184,23 +205,37 @@ export function createStage(canvas) {
     if (!s) return;
     if (!a.hold) a.t += dt * a.rate;
     const fr = Math.floor(a.t * s.fps) % s.frames;
+    // code-made motion: a step bob and lean for cut-outs, sway, twitch
+    let bob = 0, rot = a.sway, sq = 1, jx = 0;
+    if (a.gait && !a.hold) {
+      a.ph += dt * a.gait * Math.PI * 2;
+      const k = s.frames > 1 ? 0.25 : 1;
+      bob = Math.abs(Math.sin(a.ph)) * 0.05 * k; rot += Math.sin(a.ph) * 0.04 * k; sq = 1 - Math.abs(Math.cos(a.ph)) * 0.025 * k;
+    }
+    if (a.ghost) bob += Math.sin(stage.time * 1.3 + a.ph) * 0.04;
+    if (a.twitch && Math.random() < 0.15 * a.twitch) { rot += (Math.random() - 0.5) * 0.25 * a.twitch; jx = (Math.random() - 0.5) * 0.08 * a.twitch; }
     a.u.uvRect.value.set(fr / s.frames, 0, (fr + 1) / s.frames, 1);
     // stepping into the lift: come close, drift to a side, fade
-    const d = Math.max(0.35, 0.9 + (DOOR_Z - a.pos.z) - a.enter * 0.55);
+    const d = Math.max(0.3, D0 + (DOOR_Z - a.pos.z) - a.enter * D0 * 0.45);
     const hpx = f * a.height / d, wpx = hpx * s.w / s.h;
     const camShift = (cor.position.x - door.cx);
-    const x = door.cx + camShift * 0.4 + f * (a.pos.x + a.side * a.enter * 0.7) / d;
+    const x = door.cx + camShift * 0.4 + f * (a.pos.x + jx + a.side * a.enter * 0.7) / d;
     const corY = cor.position.y + cor.scale.y * (0.5 - cor.userData.vpy);
-    let y = corY - f * (EYE - a.pos.y) / d;
-    a.mesh.scale.set(wpx, hpx, 1);
+    let y = corY - f * (EYE - a.pos.y - bob) / d;
+    a.mesh.scale.set(wpx, hpx * sq, 1);
     if (a.ceiling) { y = corY + f * (CEIL - EYE) / d; a.mesh.scale.y = -hpx; }
     a.mesh.position.set(x, y, 0);
+    a.mesh.rotation.z = a.ceiling ? -rot : rot;
     a.mesh.renderOrder = a.enter > 0 ? 700 : 100 + Math.round(400 - d * 15);
     a.u.clipMode.value = a.enter > 0 ? 0 : 1;
     a.u.clip.value.set(door.x0, door.y0, door.x1, door.y1);
     const fog = 1 - 0.8 * THREE.MathUtils.smoothstep(d, 3, 22);
     const k = light * fog;
-    a.u.color.value.setRGB(L.tint[0] * k, L.tint[1] * k, L.tint[2] * k);
+    a.u.color.value.setRGB(mood.r * k, mood.g * k, mood.b * k);
+    const sh = a.shadow, su = sh.material.uniforms;
+    sh.visible = a.visible && !a.ceiling && a.enter === 0 && a.pos.y < 0.3;
+    sh.position.set(x, corY - f * EYE / d, 0); sh.scale.set(wpx * 1.5, wpx * 0.35, 1);
+    sh.renderOrder = a.mesh.renderOrder - 1; su.clip.value.copy(a.u.clip.value); su.opacity.value = 0.8 * fog;
     a.u.add.value.setRGB(a.glow * 0.5, a.glow * 0.02, a.glow * 0.02);
     a.u.opacity.value = a.alpha * (a.ghost ? 0.78 : 1) * (1 - a.enter);
     a.u.wobble.value = a.ghost;
@@ -271,7 +306,7 @@ export function createStage(canvas) {
   }
 
   async function loadScare(type) {
-    const id = pickId('jump-' + type, ['jump-shambler', 'jump-chudail']);
+    const id = pickId('jump-' + type, ['jump-shambler', 'jump-chudail', ...index.files.filter(n => n.startsWith('jump-'))]);
     if (id) scare.material.uniforms.map.value = await plate(id);
   }
 
@@ -280,8 +315,9 @@ export function createStage(canvas) {
     async init() { index = await fetch(ART + 'index.json').then(r => r.json()).catch(() => ({ files: [] })); },
     setBuilding, setCorridor, render, resize, setQuality, loadScare,
     sprite(type, opt) {
+      const any = index.files.filter(n => /^(surv|mon)-/.test(n));
       const fb = type.startsWith('surv') ? ['surv-man', 'surv-saree'] : ['mon-shambler', 'mon-chudail'];
-      return new Sprite(pickId(type, fb), opt);
+      return new Sprite(pickId(type, [...fb, ...any]), opt);
     },
   };
   return stage;

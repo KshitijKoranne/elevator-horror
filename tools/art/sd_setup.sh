@@ -23,9 +23,14 @@ def get(repo, pats, name):
             print(name, '<-', repo, m[0])
             open(os.environ['GITHUB_ENV'], 'a').write(f'{name}={path}\n'); return
     raise SystemExit(f'no file for {name} in {repo}: {files[:40]}')
-get('leejet/FLUX.1-schnell-gguf', ['*q4_k*.gguf', '*q4_0*.gguf'], 'SD_FLUX')
-get('city96/t5-v1_1-xxl-encoder-gguf', ['*q5_k_m*.gguf', '*q4_k_m*.gguf'], 'SD_T5')
-get('comfyanonymous/flux_text_encoders', ['clip_l.safetensors'], 'SD_CLIP')
-get('black-forest-labs/FLUX.1-schnell', ['ae.safetensors'], 'SD_VAE')
+if os.environ.get('MODE') == 'wan':  # FastWan 2.2 TI2V 5B (Apache 2.0), image to video
+    get('FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers', ['transformer/diffusion_pytorch_model.safetensors'], 'SD_WAN')
+    get('Comfy-Org/Wan_2.2_ComfyUI_Repackaged', ['split_files/vae/wan2.2_vae.safetensors'], 'SD_WVAE')
+    get('city96/umt5-xxl-encoder-gguf', ['*q5_k_m*.gguf', '*q4_k_m*.gguf'], 'SD_UMT5')
+else:  # FLUX.1 schnell (Apache 2.0), stills
+    get('leejet/FLUX.1-schnell-gguf', ['*q4_k*.gguf', '*q4_0*.gguf'], 'SD_FLUX')
+    get('city96/t5-v1_1-xxl-encoder-gguf', ['*q5_k_m*.gguf', '*q4_k_m*.gguf'], 'SD_T5')
+    get('comfyanonymous/flux_text_encoders', ['clip_l.safetensors'], 'SD_CLIP')
+    get('black-forest-labs/FLUX.1-schnell', ['ae.safetensors'], 'SD_VAE')
 PY
 df -h /mnt | tail -1
