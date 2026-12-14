@@ -13,12 +13,11 @@ for d in (OUT, SRC, RAW): d.mkdir(parents=True, exist_ok=True)
 SHARD, NSHARD = int(os.environ.get('SHARD', 0)), int(os.environ.get('NSHARD', 1))
 STYLE = 'photograph, 35mm film, realistic, gritty, high detail, natural grain, dim practical light'
 ALL = json.loads(Path('tools/art/jobs.json').read_text())
-jobs = [j for i, j in enumerate(ALL) if i % NSHARD == SHARD]
-
 def still_path(job): return (SRC if job['kind'] == 'sprite' else RAW) / f"{job['id']}.png"
 def need_still(job):
     if job['kind'] == 'plate': return not (OUT / f"{job['id']}.webp").exists()
     return not still_path(job).exists()
+jobs = [j for i, j in enumerate(j for j in ALL if need_still(j)) if i % NSHARD == SHARD]  # spread only what is missing
 
 if '--count' in sys.argv:
     print(sum(need_still(j) for j in jobs)); sys.exit()
