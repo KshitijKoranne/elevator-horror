@@ -319,76 +319,62 @@
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-saree",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same young woman in a saree, now a ghost: her head tilted sideways at a broken angle, long wet black hair hanging over half her face, eyes completely black, grey dead skin, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a female ghost in a white cotton saree with a red border, her head bent sideways at a broken angle, long wet black hair over half her face, pitch black eyes, grey dead skin, bare feet, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-man",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-man",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same tired man, now a ghoul: the skin of his face slipping and peeling off showing raw red flesh, milky white eyes, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a ghoul Indian man in a pale blue office shirt and dark trousers carrying a cloth bag, the skin of his face sliding off showing raw red muscle and teeth, milky white eyes, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-child",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-child",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same schoolgirl, now possessed: eyes completely black, grey cracked skin, dark veins across her face, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a possessed Indian schoolgirl in a white school uniform with a red and blue backpack, eyes pitch black, grey cracked skin with dark veins, black tears, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-doctor",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-doctor",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same doctor, now dead: half of his face torn away showing skull and teeth, blood soaked white coat, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a dead Indian doctor in a blood-soaked white coat with a stethoscope, half his face torn away showing skull and teeth, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-elder",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-elder",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same old man, now possessed: eyes rolled back pure white, grey skin, his body bent backwards at a wrong angle, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a possessed old Indian man in a dirty white kurta and pyjama with a walking stick, his neck twisted so his head hangs sideways too far, eyes rolled back white, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-guard",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-guard",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same security guard, now a ghoul: eyes pitch black leaking black fluid down his cheeks, grey skin, bloody mouth, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a ghoul Indian security guard in a khaki uniform and cap holding a lathi, eyes pitch black leaking black fluid down his grey cheeks, mouth sewn shut with thread, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-techie",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 7,
-    "init": "surv-techie",
-    "strength": 0.62,
+    "seed": 21,
     "nomotion": true,
-    "prompt": "full body photo of the same young woman, now a faceless ghost: her face smooth and blank with no eyes no nose no mouth, pale grey skin, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a faceless female ghost in a white kurti and jeans with an ID badge on a lanyard, her face smooth blank skin with no eyes no nose no mouth, pale grey skin, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   }
 ]
