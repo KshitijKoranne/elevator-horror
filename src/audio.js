@@ -4,7 +4,13 @@ const NAMES = ['bang', 'breath', 'cackle', 'creak', 'ding', 'door', 'drone', 'fc
   'hit1', 'hit2', 'hum', 'hurt', 'moan', 'motor', 'music', 'rain', 'scream', 'screech', 'splat', 'squish', 'step', 'sting1', 'sting2', 'thunder',
   'v-m1', 'v-m2', 'v-m3', 'v-f1', 'v-f2', 'v-f3', 'v-c1', 'v-c2', 'v-tm', 'v-tf', 'v-mimic'];
 
-let ctx, master, buf = {}, loops = {}, want = {}, story, keep;
+let ctx, master, mix, room, buf = {}, loops = {}, want = {}, story, keep, narrationId = 0;
+const targets = new WeakMap();
+function smooth(param, value, time) {
+  if ((targets.get(param) ?? param.value) === value) return;
+  targets.set(param, value);
+  param.setTargetAtTime(value, ctx.currentTime, time);
+}
 
 export const audio = {
   vol: 0.8,
@@ -16,17 +22,22 @@ export const audio = {
     ctx = new AudioContext();
     ctx.resume();
     master = ctx.createGain(); master.gain.value = this.vol;
-    // a little room reverb on everything
-    const conv = ctx.createConvolver(); conv.buffer = impulse(1.6, ctx.sampleRate); // must match the device rate (48 kHz on most Macs and phones)
-    const wet = ctx.createGain(); wet.gain.value = 0.22;
-    master.connect(ctx.destination); master.connect(conv); conv.connect(wet); wet.connect(ctx.destination);
+    // Shared room and peak control before the volume fader.
+    mix = ctx.createGain(); mix.gain.value = 0.6;
+    room = ctx.createConvolver(); room.buffer = impulse(1.6, ctx.sampleRate);
+    const wet = ctx.createGain(); wet.gain.value = 0.16;
+    const peaks = ctx.createDynamicsCompressor();
+    peaks.threshold.value = -8; peaks.knee.value = 6; peaks.ratio.value = 12;
+    peaks.attack.value = 0.003; peaks.release.value = 0.16;
+    mix.connect(peaks); mix.connect(room); room.connect(wet); wet.connect(peaks);
+    peaks.connect(master); master.connect(ctx.destination);
     await Promise.all(NAMES.map(async n => {
       try { buf[n] = await ctx.decodeAudioData(await (await fetch(`/snd/${n}.mp3`)).arrayBuffer()); } catch { /* missing sound is not fatal */ }
     }));
     for (const n in want) this.loop(n, ...want[n]); // loops asked for while loading
   },
   get info() { return (ctx ? ctx.state : 'none') + ' ' + Object.keys(buf).length + ' loops:' + Object.keys(loops).join(','); },
-  setVol(v) { this.vol = v; if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
+  setVol(v) { this.vol = v; if (master) smooth(master.gain, v, 0.05); },
 
   // one-shot. pos = [x, z] in the corridor (lift is at z 0); omitted = inside the lift
   play(name, { vol = 1, rate = 1, pos, delay = 0 } = {}) {
@@ -37,36 +48,50 @@ export const audio = {
     if (pos) {
       const p = ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 2; p.rolloffFactor = 1.2;
       p.positionX.value = pos[0]; p.positionY.value = 1.5; p.positionZ.value = pos[1] - 1.75;
-      g.connect(p); out = p;
+      const far = Math.min(1, Math.max(0, (Math.hypot(pos[0], 1.5, pos[1] - 1.75) - p.refDistance) / 12));
+      if (far > 0) {
+        const air = ctx.createBiquadFilter(); air.type = 'lowpass';
+        air.frequency.value = Math.min(ctx.sampleRate * 0.48, 18000 / (1 + 4 * far)); air.Q.value = -3;
+        g.connect(air); air.connect(p);
+        const send = ctx.createGain(); send.gain.value = 0.8 * far;
+        p.connect(send); send.connect(room);
+      } else g.connect(p);
+      out = p;
     }
-    out.connect(master);
+    out.connect(mix);
     s.connect(g); s.start(ctx.currentTime + delay);
     return s;
   },
 
   // named looping sound with smooth volume
   loop(name, vol, rate = 1) {
-    want[name] = [vol, rate];
-    if (!ctx || !buf[name]) return;
+    if (!ctx || !buf[name]) {
+      const prev = want[name];
+      if (!prev || prev[0] !== vol || prev[1] !== rate) want[name] = [vol, rate];
+      return;
+    }
     let l = loops[name];
     if (!l) {
+      delete want[name];
       const s = ctx.createBufferSource(); s.buffer = buf[name]; s.loop = true;
       const g = ctx.createGain(); g.gain.value = 0;
-      s.connect(g); g.connect(master); s.start();
+      s.connect(g); g.connect(mix); s.start();
       l = loops[name] = { s, g };
     }
-    l.g.gain.setTargetAtTime(vol, ctx.currentTime, 0.25);
-    l.s.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.3);
+    smooth(l.g.gain, vol, 0.25);
+    smooth(l.s.playbackRate, rate, 0.3);
   },
   // story narration: loaded when needed, one at a time
   async narrate(name) {
     this.hush();
+    const id = narrationId;
     await this.init();
+    if (id !== narrationId) return;
     try { buf[name] ||= await ctx.decodeAudioData(await (await fetch(`/snd/${name}.mp3`)).arrayBuffer()); } catch { return; }
-    this.hush(); story = this.play(name, { vol: 0.9 });
+    if (id === narrationId) story = this.play(name, { vol: 0.9 });
   },
-  hush() { try { story?.stop(); } catch { /* already stopped */ } story = null; },
-  stopLoops() { for (const k in loops) loops[k].g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); },
+  hush() { narrationId++; try { story?.stop(); } catch { /* already stopped */ } story = null; },
+  stopLoops() { want = {}; for (const k in loops) smooth(loops[k].g.gain, 0, 0.3); },
 };
 
 // a short silent wav, to unlock iPhone sound
