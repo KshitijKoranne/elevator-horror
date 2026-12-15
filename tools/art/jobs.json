@@ -28,24 +28,24 @@
     "kind": "plate",
     "w": 896,
     "h": 1536,
-    "seed": 12,
-    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial Kolkata hospital ward corridor at night, high ceiling, chipped white tiles, green oil paint dado, empty iron wheelchair, stained floor, dim yellow bulbs, a ceiling fan, red exit sign far away"
+    "seed": 23,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial Kolkata hospital ward corridor at night, high ceiling, chipped white tiles, green oil paint dado, an empty iron wheelchair parked against the left wall, stained floor, dim yellow bulbs, a ceiling fan, red exit sign far away, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
   },
   {
     "id": "cor-kolkata-2",
     "kind": "plate",
     "w": 896,
     "h": 1536,
-    "seed": 13,
-    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, abandoned Kolkata hospital corridor at night, rusty iron beds lined against the wall, torn curtains, an overturned drip stand, dirty floor, flickering yellow light, peeling green paint"
+    "seed": 24,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, abandoned Kolkata hospital corridor at night, rusty iron beds lined against the walls, torn curtains, a drip stand against the right wall, dirty floor, flickering yellow light, peeling green paint, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
   },
   {
     "id": "cor-kolkata-3",
     "kind": "plate",
     "w": 896,
     "h": 1536,
-    "seed": 14,
-    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old hospital operation theatre corridor at night, swing doors with round windows, a stretcher with a stained sheet, cracked tiles, dim red emergency light"
+    "seed": 25,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old hospital operation theatre corridor at night, swing doors with round windows at the far end, a stretcher with a stained sheet pushed against the right wall, cracked tiles, dim red emergency light, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
   },
   {
     "id": "cor-gurugram-1",
@@ -60,8 +60,8 @@
     "kind": "plate",
     "w": 896,
     "h": 1536,
-    "seed": 13,
-    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, modern office tower lift lobby at night, polished stone floor, glass doors, a knocked over chair, a laptop on the floor, cold LED lights, half of them off"
+    "seed": 24,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, modern office tower lift lobby at night, polished stone floor, glass doors, a knocked over chair against the left wall, cold LED lights, half of them off, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
   },
   {
     "id": "cor-gurugram-3",
@@ -228,8 +228,8 @@
     "kind": "plate",
     "w": 1024,
     "h": 1024,
-    "seed": 21,
-    "prompt": "extreme close-up of a swollen bloated zombie face, grey green stretched skin, burst veins lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+    "seed": 32,
+    "prompt": "extreme close-up of a swollen bloated zombie face, grey green stretched skin, burst veins, mouth open with rotten teeth, lunging at the camera, face fills the frame, nothing in the mouth, no objects, dark background, horror film still, motion blur on the edges"
   },
   {
     "id": "jump-chudail",
@@ -252,8 +252,8 @@
     "kind": "plate",
     "w": 1024,
     "h": 1024,
-    "seed": 21,
-    "prompt": "extreme close-up of a thin pale creature face upside down, too many teeth, long fingers reaching lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
+    "seed": 32,
+    "prompt": "extreme close-up of a thin pale creature face upside down, too many teeth, its own two bony hands with long fingers at the sides of the face, lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
   },
   {
     "id": "jump-vetal",

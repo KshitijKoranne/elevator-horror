@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       shards: { description: 'parallel machines', default: '4' }
+      redo: { description: 'ids to draw again, space separated', default: '' }
 permissions: { contents: write }
 concurrency: { group: art, cancel-in-progress: false }
 env: { NSHARD: '10' }
@@ -16,6 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q gradio_client huggingface_hub requests pillow "rembg[cpu]"
+      - run: for n in $REDO; do rm -f "public/art/$n.webp" "art-src/$n.png"; done
+        env: { REDO: "${{ inputs.redo }}" }
       - name: need CPU stills?
         id: need
         run: echo "n=$(SHARD=${{ matrix.shard }} python tools/art/gen.py --count)" >> "$GITHUB_OUTPUT"
