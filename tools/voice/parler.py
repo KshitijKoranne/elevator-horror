@@ -8,10 +8,18 @@ from transformers import AutoTokenizer
 from faster_whisper import WhisperModel
 
 ID = 'ai4bharat/indic-parler-tts'
-model = ParlerTTSForConditionalGeneration.from_pretrained(ID).eval()
-tok = AutoTokenizer.from_pretrained(ID)
-dtok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
-SR = model.config.sampling_rate
+try:  # the most natural free Hindi voice; its page asks each account to accept its terms once
+    model = ParlerTTSForConditionalGeneration.from_pretrained(ID).eval()
+    tok = AutoTokenizer.from_pretrained(ID)
+    dtok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+    SR = model.config.sampling_rate
+    print('voice: Indic Parler-TTS', flush=True)
+except Exception as e:  # fall back to Kokoro's Hindi voices (Apache 2.0, no gate)
+    print('voice: Kokoro Hindi, because', type(e).__name__, flush=True)
+    from kokoro import KPipeline
+    model, kpipe, SR = None, KPipeline(lang_code='h'), 24000
+KOKORO = {'Aman': 'hm_omega', 'Rohit': 'hm_psi', 'Divya': 'hf_alpha', 'Rani': 'hf_beta'}
+PACE = {'scream': 1.15, 'child': 1.1, 'near': 0.9, 'wrong': 0.72, 'tell': 0.88}
 ear = WhisperModel('small', device='cpu', compute_type='int8')
 rng = np.random.default_rng(7)
 
@@ -25,15 +33,20 @@ def cer(a, b):
             p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (ca != cb))
     return d[len(b)] / max(1, len(b))
 
-def say(speaker, style, text, takes):
+def make(speaker, style, text, kind, k):
+    if not model:
+        return np.concatenate([np.asarray(x) for _, _, x in kpipe(text, voice=KOKORO[speaker], speed=PACE[kind])]).astype(np.float32)
+    torch.manual_seed(100 + k)
+    d = dtok(f'{speaker} {style}', return_tensors='pt'); p = tok(text, return_tensors='pt')
+    with torch.no_grad():
+        a = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
+                           prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask, do_sample=True, temperature=0.9)
+    return a.cpu().numpy().squeeze().astype(np.float32)
+
+def say(speaker, style, text, takes, kind):
     best = None
-    for k in range(takes):
-        torch.manual_seed(100 + k)
-        d = dtok(f'{speaker} {style}', return_tensors='pt'); p = tok(text, return_tensors='pt')
-        with torch.no_grad():
-            a = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask,
-                               prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask, do_sample=True, temperature=0.9)
-        a = a.cpu().numpy().squeeze().astype(np.float32)
+    for k in range(takes if model else 1):
+        a = make(speaker, style, text, kind, k)
         sf.write('/tmp/take.wav', a, SR)
         heard = ''.join(s.text for s in ear.transcribe('/tmp/take.wav', language='hi', beam_size=5)[0])
         e = cer(heard, text) + 0.02 * max(0, len(a) / SR - 1.2 * len(text) / 8)  # a little against long mumbles
@@ -76,7 +89,7 @@ for name, speaker, style, text, kind in json.load(sys.stdin):
     print(name, flush=True)
     clips, worst = [], 0
     for s in parts:
-        e, a, heard = say(speaker, style, s, takes)
+        e, a, heard = say(speaker, style, s, takes, kind)
         worst = max(worst, e)
         clips += [trim(a), np.zeros(int(0.45 * SR), np.float32)]
     a = fx(np.concatenate(clips[:-1]), kind)
