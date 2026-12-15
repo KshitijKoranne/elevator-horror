@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Last Floor Down</title>
+<title>Last Floor Down — Free Elevator Horror Game</title>
 <script defer src="/audience.js"></script>
 <meta name="description" content="Ride the last working lift down 50 floors. Let the survivors in. Shut the doors before the dark gets in.">
 <meta property="og:title" content="Last Floor Down">
@@ -19,8 +19,10 @@
 
 <div id="hud" hidden>
   <div id="hud-stage"></div>
+  <button id="btn-pause" aria-label="Pause">Ⅱ</button>
   <div id="hud-floor">50</div>
   <div id="hud-saved"></div>
+  <div id="hud-guard"></div>
   <div id="hud-hint">Let them in. Press CLOSE or Space to go down.</div>
   <button id="btn-close" aria-label="Close the doors">CLOSE</button>
 </div>
@@ -30,10 +32,11 @@
 
 <section id="screen-title" class="screen" hidden>
   <div class="title-wrap">
-    <p class="kicker">A night shift horror</p>
+    <p class="kicker">50 floors · 15 lives</p>
     <h1>Last Floor<br>Down</h1>
     <p id="friend" hidden></p>
     <button id="btn-play" class="big">Start the shift</button>
+    <button id="btn-daily">Daily shift</button>
     <div class="row">
       <button id="btn-settings" class="ghost">Settings</button>
     </div>
@@ -54,6 +57,7 @@
     <p id="story-place" class="kicker"></p>
     <div id="story-text"></div>
     <button id="btn-go" class="big">Take the lift</button>
+    <button class="ghost back">Back</button>
   </div>
 </section>
 
@@ -62,12 +66,14 @@
     <p id="res-kicker" class="kicker"></p>
     <h2 id="res-title"></h2>
     <p id="res-text"></p>
+    <p id="res-record"></p>
     <p id="res-unlock" class="unlock"></p>
     <div class="row">
       <button id="btn-retry" class="big">Again</button>
       <button id="btn-next" class="big" hidden>Next stage</button>
     </div>
     <div class="row">
+      <button id="btn-link" class="ghost">Challenge a friend</button>
       <button id="btn-share" class="ghost">Share on X</button>
       <button id="btn-menu" class="ghost">Buildings</button>
     </div>
@@ -84,6 +90,14 @@
   </div>
 </section>
 
+<section id="screen-pause" class="screen" hidden>
+  <div class="panel">
+    <p class="kicker">Shift paused</p>
+    <h2>The lift is holding.</h2>
+    <button id="btn-resume" class="big">Resume</button>
+    <button id="btn-leave" class="ghost">End shift</button>
+  </div>
+</section>
 <section id="screen-loading" class="screen">
   <div class="loading"><p>Loading the building</p><div class="bar"><i id="load-bar"></i></div></div>
 </section>

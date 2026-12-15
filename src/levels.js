@@ -47,7 +47,7 @@ export const STAGE_LINES = [
 ];
 
 export const MONSTER_INFO = {
-  shambler: 'Shambler', runner: 'Runner', chudail: 'Chudail', nurse: 'Pale Nurse',
+  collector: 'Rain Collector', shambler: 'Shambler', runner: 'Runner', chudail: 'Chudail', nurse: 'Pale Nurse',
   bloater: 'Bloater', crawler: 'Ceiling Crawler', vetal: 'Vetal', mimic: 'Mimic',
   stillone: 'The Still One', backwalker: 'Backwards Man', shade: 'Shade', hollow: 'The Hollow', double: 'The Double',
 };
@@ -63,9 +63,9 @@ export function rng(seed) {
 }
 
 // Build the list of stops for one run.
-export function makeRun(bIndex, stage) {
+export function makeRun(bIndex, stage, daily = 0) {
   const b = BUILDINGS[bIndex];
-  const r = rng(1000 + bIndex * 97 + stage * 13);
+  const r = rng(daily + 1000 + bIndex * 97 + stage * 13);
   const pick = a => a[Math.floor(r() * a.length)];
   const types = b.monsters[stage];
   const lvl = bIndex * 5 + stage; // 0..14, overall difficulty
@@ -101,14 +101,14 @@ export function makeRun(bIndex, stage) {
     const lastSurv = survivors.length ? Math.max(...survivors.map(s => s.delay + 0.05 + Math.hypot(s.x * 0.6, s.z + 0.35) / (SPEED[s.kind] * 0.92))) : 0;
     // always time to shut the doors after the last one is in: closing time plus a human reaction
     const gap = Math.max(b.doorTime * 0.63 + 0.55, (2.6 - lvl * 0.11 - late * 0.6) * (0.7 + r() * 0.6));
-    const base = { type, arrive: lastSurv + gap, speed: b.speed * (0.9 + late * 0.25 + r() * 0.15) };
+    const base = { type, arrive: Math.max(lastSurv, 1.1) + gap, speed: b.speed * (0.9 + late * 0.25 + r() * 0.15) };
     monsters.push(base);
     if (type === 'shambler') { // they come in groups
       const extra = 1 + Math.floor(r() * (1 + lvl / 5));
       for (let k = 0; k < extra; k++) monsters.push({ ...base, arrive: base.arrive + 0.8 + k * 1.1 + r(), x: (r() - 0.5) * 2 });
     }
     if (lvl >= 3 && r() < 0.15 + late * 0.25 && type !== 'vetal' && types.length > 1) {
-      monsters.push({ type: pick(types.filter(t => t !== 'vetal' && t !== 'double' && t !== 'stillone')), arrive: base.arrive + 1.5 + r() * 2, speed: base.speed });
+      monsters.push({ type: pick(kinds.filter(t => t !== "vetal" && t !== "double" && t !== "stillone")), arrive: base.arrive + 1.5 + r() * 2, speed: base.speed });
     }
     const dark = (stage >= 3 && r() < 0.35) || types.includes('nurse') && monsters.some(m => m.type === 'nurse') || monsters.some(m => m.type === 'chudail');
     stops.push({ floor, survivors, monsters, dark });

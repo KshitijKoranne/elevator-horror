@@ -73,3 +73,33 @@ button:disabled { opacity: .3; cursor: default; }
 .loading { text-align: center; letter-spacing: .14em; opacity: .8; }
 .bar { width: 220px; height: 2px; background: #222; margin: 14px auto 0; }
 .bar i { display: block; height: 100%; width: 0; background: #b3261e; transition: width .2s; }
+
+#screen-title { justify-items:start; padding-inline:clamp(22px,8vw,160px); background:linear-gradient(90deg,#050607 0%,#060605e6 30%,#08080650 67%,#02030188); }
+.title-wrap { text-align:left; max-width:100%; }
+.title-wrap h1 { font-size:clamp(54px,9vw,136px); line-height:.97; }
+.title-wrap .kicker { color:#e8a35e; margin-bottom:22px; }
+.title-wrap .row { justify-content:start; margin-left:-22px; }
+.title-wrap .small { margin-top:8px; color:#cdc3ae; opacity:.8; }
+#friend { max-width:380px; line-height:1.5; }
+#btn-daily { display:block; margin-top:12px; background:#0d0c09be; }
+#btn-daily:hover { border-color:#eeac60; }
+#btn-pause { position:absolute; top:calc(var(--t) + 22px); left:var(--l); pointer-events:auto; padding:0; height:42px; width:42px; background:#09080888; font:16px system-ui; }
+#res-record { color:#e6b875; margin-top:14px; }
+#hud-hint { opacity:1; line-height:1.5; text-shadow:0 1px 4px black,0 1px 4px black; }
+button:focus-visible { outline:2px solid #ffb85a; outline-offset:4px; }
+@media(max-width:650px) {
+ #screen-title { align-items:end; background:linear-gradient(0deg,#060505 2%,#070605e6 32%,#07060522 85%); padding-bottom:max(36px,env(safe-area-inset-bottom)); }
+ .title-wrap .big { margin-top:18px; }
+ .title-wrap .kicker { margin-bottom:14px; }
+ #hud-stage { font-size:10px; letter-spacing:.1em; }
+ #hud-floor { top:calc(var(--t) + 38px); font-size:25px; }
+ #btn-pause { top:calc(var(--t) + 20px); }
+}
+@media(max-height:560px) {
+ .title-wrap h1 { font-size:48px; }
+ .title-wrap .big,.title-wrap .row,.title-wrap .kicker { margin:8px 0; }
+ .title-wrap .small { display:none; }
+ .title-wrap button { padding:9px 16px; }
+}
+#hud-guard { position:absolute; right:var(--r); top:calc(var(--t) + 26px); color:#ffd28b; font-size:13px; text-shadow:0 1px 3px #000; }
+#btn-close.signal:enabled { background:radial-gradient(circle at 40% 35%,#bc7217,#77370a); box-shadow:0 0 22px #dd8d3d88,inset 0 0 8px #ffcb7d; }

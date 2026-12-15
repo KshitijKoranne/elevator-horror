@@ -10,12 +10,16 @@ const S = createStage(canvas);
 if (S.mobile) $('hud-hint').textContent = 'Let them in. Tap CLOSE to go down.';
 
 // ---------- save ----------
-const save = Object.assign({ unlocked: 0, best: {}, gore: true, quality: S.quality, vol: 0.8 }, JSON.parse(localStorage.getItem('lfd-save') || '{}'));
-const store = () => localStorage.setItem('lfd-save', JSON.stringify(save));
+const save = { unlocked: 0, best: {}, gore: true, quality: S.quality, vol: 0.8 };
+try { Object.assign(save, JSON.parse(localStorage.getItem('lfd-save'))); } catch {}
+save.best ||= {};
+function store() {
+  try { localStorage.setItem('lfd-save', JSON.stringify(save)); } catch {}
+}
 S.setQuality(save.quality); audio.vol = save.vol;
 
 // ---------- screens ----------
-const screens = ['title', 'select', 'story', 'result', 'settings', 'loading'];
+const screens = ['title', 'select', 'story', 'result', 'settings', 'pause', 'loading'];
 function show(name) { for (const s of screens) $('screen-' + s).hidden = s !== name; $('hud').hidden = name !== null; }
 let backTo = 'title';
 document.querySelectorAll('.back').forEach(b => b.onclick = () => { click(); audio.hush(); show(b.closest('#screen-settings') ? backTo : 'title'); });
@@ -53,24 +57,40 @@ function renderSelect() {
 }
 
 let pick = { b: 0, s: 0 };
-function openStory(b, s) {
-  pick = { b, s };
+function openStory(b, s, daily = 0) {
+  pick = { b, s, daily };
   const B = BUILDINGS[b];
   $('story-place').textContent = `${B.city} · ${B.name} · Stage ${s + 1}`;
   const paras = s === 0 ? B.story : [STAGE_LINES[b][s - 1], B.story[B.story.length - 1]];
   $('story-text').innerHTML = paras.map(p => `<p>${p}</p>`).join('');
+  if (daily) {
+    $('story-place').textContent = 'Daily shift · ' + formatDay(daily) + ' · ' + B.city;
+    $('story-text').innerHTML = '<p>One route for everyone today. Get all 15 people to the ground.</p><p>Wait for survivors to step inside. Press CLOSE before anything else gets in. The doors need a moment to shut.</p>';
+  }
   show('story');
-  audio.narrate(`story-${b}-${s}`);
+  if (!daily) audio.narrate(`story-${b}-${s}`);
 }
-$('btn-go').onclick = () => { click(); audio.hush(); startRun(pick.b, pick.s); };
+$('btn-go').onclick = () => { click(); audio.hush(); startRun(pick.b, pick.s, pick.daily); };
 
-// friend's score in the link: ?r=building-stage-saved
-const shared = new URLSearchParams(location.search).get('r');
-if (shared) {
-  const [b, s, n] = shared.split('-').map(Number);
-  if (BUILDINGS[b] && [s, n].every(Number.isInteger) && s >= 0 && s < 5 && n >= 0 && n <= 15) {
-    $('friend').hidden = false;
-    $('friend').textContent = `A friend brought ${n} of 15 people out of ${BUILDINGS[b].name}, stage ${s + 1}. Can you beat that?`;
+// A shared day is pinned even after the daily rollover. All players get the same stops.
+const today = () => Math.floor((Date.now() + 19800000) / 86400000);
+const formatDay = day => new Date(day * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dailyStory = day => openStory(day % BUILDINGS.length, 0, day);
+$('btn-daily').onclick = () => { click(); dailyStory(today()); };
+const params = new URLSearchParams(location.search);
+const challenge = /^([0-2])-([0-4])-(1[0-5]|[0-9])$/.exec(params.get('r'));
+if (challenge) {
+  const [b, s, n] = challenge.slice(1).map(Number);
+  const day = Number(params.get('day'));
+  const daily = Number.isInteger(day) && day > 19000 && day <= today() && day % BUILDINGS.length === b && !s ? day : 0;
+  const where = daily ? 'the ' + formatDay(daily) + ' daily shift' : BUILDINGS[b].city + ', stage ' + (s + 1);
+  $('friend').hidden = false;
+  $('friend').textContent = params.has('lost')
+    ? `Your friend lost the lift with ${n} aboard on ${where}. Can you survive?`
+    : `Your friend saved ${n} of 15 on ${where}. Your turn.`;
+  if (daily || b * 5 + s <= save.unlocked) {
+    $('btn-play').textContent = 'Take the challenge';
+    $('btn-play').onclick = () => { click(); openStory(b, s, daily); };
   }
 }
 
@@ -101,15 +121,17 @@ const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.
 
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
 
-async function startRun(b, s) {
+async function startRun(b, s, daily = 0) {
   show('loading');
-  await S.setBuilding(BUILDINGS[b].id);
+  try { await S.setBuilding(BUILDINGS[b].id); }
+  catch { show('title'); $('friend').hidden = false; $('friend').textContent = 'The lift lost power. Reload to try again.'; return; }
   played();
   clearActors();
-  const run = makeRun(b, s);
-  G = { run, b, s, stop: -1, floor: 50, phase: 'ride', t: 0, saved: 0, lost: 0, doctor: 0, from: 50, to: run.stops[0].floor, rideLen: 0, dead: false };
+  const run = makeRun(b, s, daily);
+  danger = flash = shake = lightning = doorOpen = 0;
+  G = { run, b, s, daily, stop: -1, floor: 50, phase: 'ride', t: 0, saved: 0, lost: 0, doctor: 0, from: 50, to: run.stops[0].floor, rideLen: 0, dead: false };
   setRide(50, run.stops[0].floor);
-  $('hud-stage').textContent = `${BUILDINGS[b].city} · Stage ${s + 1}`;
+  $('hud-stage').textContent = daily ? 'Daily · ' + BUILDINGS[b].city : `${BUILDINGS[b].city} · Stage ${s + 1}`;
   $('hud-hint').textContent = S.mobile ? 'Let them in. Tap CLOSE to go down.' : 'Let them in. Press CLOSE or Space to go down.';
   $('hud-hint').style.opacity = 0.85;
   updateHud();
@@ -123,9 +145,13 @@ function setRide(from, to) {
   G.phase = 'ride'; G.t = 0; G.from = from; G.to = to;
   G.rideLen = Math.min(5, Math.max(2.4, (from - to) * 0.32)) * G.run.building.rideSec;
   $('btn-close').disabled = true;
+  $('btn-close').classList.remove('signal');
 }
 
-function updateHud() { $('hud-saved').textContent = `${G.saved} / ${TOTAL_SURVIVORS}`; }
+function updateHud() {
+  $('hud-saved').textContent = `${G.saved} / ${TOTAL_SURVIVORS}`;
+  $('hud-guard').textContent = G.doctor ? `${G.doctor} escape${G.doctor === 1 ? '' : 's'} left` : '';
+}
 function showFloor(f, moving) { $('hud-floor').textContent = String(f).padStart(2, '0'); $('hud-floor').classList.toggle('moving', moving); }
 
 // ---------- a stop ----------
@@ -135,7 +161,9 @@ async function arrive() {
   G.floor = st.floor; G.st = st;
   showFloor(st.floor, false);
   G.phase = 'wait';
+  const current = G;
   await S.setCorridor(st.floor);
+  if (G !== current) return;
   clearActors();
   const r = rng(st.floor * 131 + G.b * 7 + G.s);
   for (const sv of st.survivors) {
@@ -214,7 +242,7 @@ function zAt(a, t) {
 function closeDoors() {
   if (G?.phase === 'signal' && !G.answered) {
     G.answered = true;
-    G.doctor++;
+    G.doctor++; updateHud();
     $('btn-close').disabled = true;
     $('hud-hint').textContent = 'One free escape. She will turn back the next intruder.';
     audio.play('ding', { rate: 1.45 });
@@ -238,6 +266,7 @@ function depart() {
   if (next && G.stop === 0 && !G.answered) {
     G.phase = 'signal'; G.t = 0; danger = 0;
     showFloor(0, false);
+    $('btn-close').classList.add('signal');
     $('hud-hint').textContent = 'The Switchboard · Press CLOSE now for one free escape.';
     $('hud-hint').style.opacity = 1;
     $('btn-close').disabled = false;
@@ -249,7 +278,7 @@ function depart() {
 
 function caught(a) {
   if (G.doctor > 0) { // the doctor shoves it back out once
-    G.doctor--;
+    G.doctor--; updateHud();
     // Push back the whole pack so another body cannot consume the save in the same frame.
     for (const enemy of actors) if (enemy.type !== 'survivor') {
       enemy.m.arrive = Math.max(enemy.m.arrive, G.t + 1.6);
@@ -273,40 +302,79 @@ function endRun() {
   const { b, s, saved } = G;
   const lvl = b * 5 + s;
   const win = !G.dead && saved >= 10;
-  if (!G.dead) save.best[lvl] = Math.max(save.best[lvl] ?? 0, saved);
+  save.dailyBest ||= {};
+  if (G.daily && !G.dead) save.dailyBest[G.daily] = Math.max(save.dailyBest[G.daily] ?? 0, saved);
+  if (!G.daily && !G.dead) save.best[lvl] = Math.max(save.best[lvl] ?? 0, saved);
   let unlock = '';
-  if (win && save.unlocked === lvl && lvl < 14) {
+  if (!G.daily && win && save.unlocked === lvl && lvl < 14) {
     save.unlocked = lvl + 1;
     unlock = s === 4 ? `${BUILDINGS[b + 1].name} is now open.` : `Stage ${s + 2} is now open.`;
   }
-  if (win && lvl === 14) { unlock = 'The last lift is down. Your shift is over. For tonight.'; audio.narrate('story-end'); }
+  if (!G.daily && win && lvl === 14) { unlock = 'The last lift is down. Your shift is over. For tonight.'; audio.narrate('story-end'); }
   store();
   const B = BUILDINGS[b];
-  $('res-kicker').textContent = `${B.city} · Stage ${s + 1}`;
+  $('btn-link').textContent = navigator.share ? 'Challenge a friend' : 'Copy challenge';
+  $('res-record').textContent = G.daily ? 'Daily best · ' + (save.dailyBest[G.daily] ?? 0) + ' / 15' : save.best[lvl] != null ? 'Stage best · ' + save.best[lvl] + ' / 15' : '';
+  $('res-kicker').textContent = G.daily ? 'Daily · ' + formatDay(G.daily) + ' · ' + B.city : `${B.city} · Stage ${s + 1}`;
   $('res-title').textContent = G.dead ? 'It got in.' : `${saved} of 15 made it down`;
   $('res-text').textContent = G.dead
-    ? `You brought ${saved} people down before the lift was lost on floor ${G.floor}.`
+    ? `The doors were still open on floor ${G.floor}. You had ${saved} aboard.`
     : saved === 15 ? 'Every single one. The building is quiet now.'
+    : G.daily ? 'Try the same route again. The next one opens at midnight in India.'
     : win ? `${G.lost} never made it to the lift. You did what you could.`
     : `You need at least 10 to open the next stage. Ride it again.`;
   $('res-unlock').textContent = unlock;
-  $('btn-next').hidden = !(lvl < save.unlocked && lvl < 14);
+  $('btn-next').hidden = !!G.daily || !(lvl < save.unlocked && lvl < 14);
   G.shareText = G.dead
-    ? `The lift at ${B.name} did not make it to the ground. ${saved} of 15 got out before it found me. Last Floor Down`
+    ? `The lift at ${B.name} did not make it to the ground. It found me with ${saved} aboard. Last Floor Down`
     : `I brought ${saved} of 15 people down from ${B.name} in Last Floor Down. Can you beat that?`;
-  G.shareUrl = `${location.origin}/?r=${b}-${s}-${saved}`;
+  G.shareUrl = `${location.origin}/?r=${b}-${s}-${saved}` + (G.daily ? `&day=${G.daily}` : '') + (G.dead ? '&lost=1' : '');
   audio.stopLoops(); menuMusic(true);
   show('result');
 }
-$('btn-retry').onclick = () => { click(); startRun(G.b, G.s); };
+$('btn-retry').onclick = () => { click(); startRun(G.b, G.s, G.daily); };
 $('btn-next').onclick = () => { click(); const l = G.b * 5 + G.s + 1; openStory(Math.floor(l / 5), l % 5); };
 $('btn-menu').onclick = () => { click(); renderSelect(); show('select'); };
 $('btn-share').onclick = () => open(`https://x.com/intent/post?text=${encodeURIComponent(G.shareText)}&url=${encodeURIComponent(G.shareUrl)}`, '_blank', 'noopener');
 
+$('btn-link').onclick = async () => {
+  const { shareText: text, shareUrl: url } = G;
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Last Floor Down', text, url });
+    await navigator.clipboard.writeText(url);
+    $('btn-link').textContent = 'Link copied';
+  } catch (e) {
+    if (e.name !== 'AbortError') prompt('Copy this challenge link', url);
+  }
+};
+
+let paused = false;
+function pause() {
+  if (!G || paused || $('hud').hidden || ['dead', 'done', 'over'].includes(G.phase)) return;
+  paused = true;
+  audio.setVol(0);
+  show('pause');
+}
+function resume() {
+  paused = false;
+  audio.setVol(save.vol);
+  show(null);
+}
+$('btn-pause').onclick = pause;
+$('btn-resume').onclick = resume;
+$('btn-leave').onclick = () => {
+  resume();
+  clearActors(); G = null; danger = shake = lightning = flash = 0;
+  audio.stopLoops(); menuMusic(true); show('title');
+};
+addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('keydown', e => {
+  if (e.code === 'Escape' && !e.repeat) paused ? resume() : pause();
+});
 // ---------- input ----------
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { look.tx = (e.clientX / innerWidth - 0.5); look.ty = -(e.clientY / innerHeight - 0.5); } });
 $('btn-close').addEventListener('pointerdown', e => { e.preventDefault(); closeDoors(); });
-addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { if (G && !$('hud').hidden) { e.preventDefault(); closeDoors(); } } });
+addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { if (G && !$('hud').hidden && e.target !== $('btn-pause')) { e.preventDefault(); if (!e.repeat) closeDoors(); } } });
 
 // ---------- per frame ----------
 function tickRun(dt) {
@@ -392,7 +460,7 @@ function tickSurvivor(a, dt, t) {
       if (doorOpen > 0.38) {
         a.inside = true; G.saved++; updateHud();
         if (Math.random() < 0.35) shout(a, true);
-        if (a.kind === 'doctor') G.doctor++;
+        if (a.kind === 'doctor') { G.doctor++; updateHud(); }
       } else { a.state = 'stuck'; a.hold = true; a.gait = 0; }
     }
     return;
@@ -546,7 +614,7 @@ async function boot() {
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  if (window.__hold) return;
+  if (paused || (import.meta.env.DEV && window.__hold)) return;
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   step(dt); draw(dt);
 }
@@ -554,7 +622,7 @@ function draw(dt) {
   S.render(dt, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare });
 }
 // test hook: run the game forward
-window.__lfd = { audio, get G() { return G; }, get actors() { return actors; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
+if (import.meta.env.DEV) window.__lfd = { audio, get G() { return G; }, get actors() { return actors; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
 function step(dt) {
   time += dt;
   if (G && G.phase !== 'done') tickRun(dt);
