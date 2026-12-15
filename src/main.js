@@ -68,7 +68,7 @@ $('btn-go').onclick = () => { click(); audio.hush(); startRun(pick.b, pick.s); }
 const shared = new URLSearchParams(location.search).get('r');
 if (shared) {
   const [b, s, n] = shared.split('-').map(Number);
-  if (BUILDINGS[b] && s >= 0 && s < 5 && n >= 0 && n <= 15) {
+  if (BUILDINGS[b] && [s, n].every(Number.isInteger) && s >= 0 && s < 5 && n >= 0 && n <= 15) {
     $('friend').hidden = false;
     $('friend').textContent = `A friend brought ${n} of 15 people out of ${BUILDINGS[b].name}, stage ${s + 1}. Can you beat that?`;
   }
@@ -89,10 +89,14 @@ function shout(a, thanks) {
   if (G.voiceT > time) return;
   const g = VOICE[a.sid] || 'm', n = thanks ? (g === 'f' || g === 'c' ? 'v-tf' : 'v-tm') : `v-${g}${1 + Math.floor(Math.random() * (g === 'c' ? 2 : 3))}`;
   G.voiceT = time + 1.4;
-  audio.play(n, { vol: thanks ? 0.6 : 0.85, pos: thanks ? undefined : [a.pos.x, a.pos.z], rate: g === 'c' && thanks ? 1.2 : a.sid === 'surv-elder' ? 0.88 : 0.95 + Math.random() * 0.1 });
+  const rate = g === 'c' && thanks ? 1.2 : a.sid === 'surv-elder' ? 0.88 : 0.95 + Math.random() * 0.1;
+  audio.play(n, { vol: thanks ? 0.6 : 0.85, pos: thanks ? undefined : [a.pos.x, a.pos.z], rate });
+  if (a.twin && !thanks) audio.play(n, { vol: 0.5, pos: [a.twin.pos.x, a.twin.pos.z], rate: rate * 0.94, delay: 0.4 }); // the same words, a moment late
 }
 const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7 };
-const BODY = { shambler: 2, runner: 2, lurker: 1, mimic: 1 }; // 2: dead from the start
+const BODY = { shambler: 2, runner: 2, lurker: 1, mimic: 1, stillone: 1, backwalker: 1, shade: 1, hollow: 1, double: 1 }; // 2: dead from the start
+// the quiet ones: each has one small wrong thing about it
+const QUIET = { stillone: { frozen: true, tilt: 0.3 }, backwalker: { back: true }, shade: { black: true }, hollow: { hollow: true } };
 const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.4, mimic: 1.3 };
 
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
@@ -149,16 +153,19 @@ async function arrive() {
     }
     const h = (HEIGHT[m.rev] || HEIGHT[m.type] || 1.72) * (0.95 + r() * 0.1);
     // people-shaped monsters are real 3D bodies; ghosts and the swollen and crawling things stay photos
-    const a = BODY[m.type] ? S.person(m.type === 'lurker' ? m.rev : m.type, { height: h, dead: BODY[m.type] === 2, reveal: BODY[m.type] === 1 })
+    const twin = m.type === 'double' && actors.filter(a => a.type === 'survivor').sort((a, b) => (b.delay - b.pos.z / b.speed) - (a.delay - a.pos.z / a.speed))[0];
+    const a = twin ? S.person(twin.role, { height: twin.height, avatar: twin.id, reveal: true })
+      : BODY[m.type] ? S.person(m.type === 'lurker' ? m.rev : m.type, { height: h, dead: BODY[m.type] === 2, reveal: BODY[m.type] === 1, ...QUIET[m.type] })
       : S.sprite(pickLook(m.type, r), { height: h, ghost: m.type === 'chudail' || m.type === 'nurse' ? 1 : 0 });
     a.type = m.type; a.rate = 0.8 + r() * 0.45;
     a.stride = { shambler: 1.0, runner: 2.6, bloater: 0.9, lurker: 1.6, mimic: 1.5, crawler: 1.1 }[m.type];
     setupMonster(a, m, r);
+    if (twin) { a.orig = twin; twin.twin = a; a.pos.set(twin.pos.x + 0.3, 0, twin.pos.z - 1.3); a.delay = G.run.building.twinGap; }
     actors.push(a);
   }
   if (st.monsters[0]) S.loadScare(scareOf(st.monsters[0]));
   lightTarget = st.dark ? 0.22 : 1;
-  G.ghostly = st.monsters.some(m => m.type === 'chudail' || m.type === 'nurse');
+  G.ghostly = st.monsters.some(m => ['chudail', 'nurse', 'stillone'].includes(m.type));
   G.phase = 'opening'; G.t = 0; G.blinkT = 1.2; G.bangT = 0;
   $('btn-close').disabled = false;
   audio.play('ding', { vol: 0.8 });
@@ -172,17 +179,20 @@ function pickLook(type, r) {
   const ids = ['mon-' + type, 'mon-' + type + '2', 'mon-' + type + '3'].filter(S.has);
   return ids.length ? ids[Math.floor(r() * ids.length)] : 'mon-' + type;
 }
-const scareOf = m => m.type !== 'lurker' ? m.type : ['saree', 'child', 'techie'].includes(m.rev) ? 'chudail' : 'mimic';
-const BASE = { lurker: 2.6, shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3 };
+const SCARE = { stillone: 'chudail', hollow: 'chudail', shade: 'vetal', backwalker: 'mimic', double: 'mimic' };
+const scareOf = m => SCARE[m.type] || (m.type !== 'lurker' ? m.type : ['saree', 'child', 'techie'].includes(m.rev) ? 'chudail' : 'mimic');
+const BASE = { lurker: 2.6, shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3, stillone: 1.6, backwalker: 1.15, shade: 1.0, hollow: 1.35, double: 0 };
 function setupMonster(a, m, r) {
   a.m = m; a.state = 'stalk'; a.v = BASE[m.type] * m.speed; a.lunge = [0, 1]; a.pause = 0;
   if (m.type === 'bloater') a.lunge = [6, 4];
   if (m.type === 'mimic') a.lunge = [2.6, 7];
   if (m.type === 'crawler') a.lunge = [2.2, 5];
   if (m.type === 'lurker') { const [d, wait] = G.run.building.reveal; a.lunge = [d, 6.5]; a.pause = wait; a.noShadow = true; } // the one tell: no shadow
-  const x = m.x != null ? m.x * 0.5 : (r() - 0.5) * 1.2;
-  a.startZ = FAR_Z; a.x0 = x;
-  a.pos.set(x, 0, FAR_Z);
+  if (m.type === 'backwalker') { a.lunge = [3.2, 6]; a.pause = 0.9; }
+  if (m.type === 'shade') a.noShadow = true; // a shadow has no shadow
+  const x = m.type === 'stillone' ? (r() < 0.5 ? -1 : 1) * (0.8 + r() * 0.3) : m.x != null ? m.x * 0.5 : (r() - 0.5) * 1.2;
+  a.startZ = m.type === 'stillone' ? -11 - r() * 5 : FAR_Z; a.x0 = x; a.lastZ = a.startZ; // the still one is already standing there
+  a.pos.set(x, 0, a.startZ);
   a.hold = true;
   if (m.type === 'vetal') { a.pos.set(0, 0, -2.9); a.ceiling = true; a.state = 'hang'; a.gait = 0; }
   if (m.type === 'crawler') a.ceiling = true;
@@ -221,7 +231,7 @@ function depart() {
 
 function caught(a) {
   if (G.doctor > 0) { // the doctor shoves it back out once
-    G.doctor--; a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.pos.z = -3.5;
+    G.doctor--; a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.pos.z = -3.5; a.delay = 0.6;
     audio.play('hit1', { vol: 1 }); audio.play('growl2', { vol: 0.8, pos: [0, -1] });
     flash = 0.35; shake = 0.4;
     return;
@@ -355,7 +365,8 @@ function tickSurvivor(a, dt, t) {
 
 function tickMonster(a, dt, t, dark) {
   const type = a.type, p = a.pos;
-  if (type === 'vetal') {
+  if (QUIET[type] || type === 'double') tickQuiet(a, dt, t, dark);
+  else if (type === 'vetal') {
     const left = a.m.arrive - t;
     a.sway = Math.sin(time * 0.7) * 0.25;
     if (a.state === 'hang') {
@@ -401,7 +412,56 @@ function tickMonster(a, dt, t, dark) {
     p.x += (0 - p.x) * Math.min(1, dt * (p.z > -4 ? 2 : 0.15));
   }
 
-  // at the door
+  atDoor(a, t, dt);
+}
+
+function tickQuiet(a, dt, t, dark) {
+  const type = a.type, p = a.pos;
+  if (type === 'stillone') { // never seen moving: it only comes closer in the dark
+    const z = zAt(a, t);
+    if (z > -2.6 && Math.random() < dt * 4) G.blackout = Math.max(G.blackout || 0, 0.14); // the last steps too
+    if (dark) p.z = z;
+    a.visible = !dark; a.hold = true;
+    if (!dark && p.z - a.lastZ > 0.4) { a.lastZ = p.z; audio.play('fcreak', { vol: 0.25, rate: 0.7, pos: [p.x, p.z] }); }
+    if (p.z > -2.2) a.revealed = true;
+  } else if (type === 'backwalker') { // walks to you backwards, then the head turns round
+    const left = a.m.arrive - t, lt = a.lunge[0] / a.lunge[1];
+    p.z = zAt(a, t);
+    a.hold = left > lt && left <= lt + a.pause;
+    if (!a.revealed && left < lt + a.pause) {
+      a.revealed = true;
+      audio.play('squish', { vol: 0.6, rate: 0.6, pos: [p.x, p.z] }); audio.play('creak', { vol: 0.7, rate: 1.6, pos: [p.x, p.z], delay: 0.15 });
+    }
+    if (a.revealed && left > lt) a.turn = Math.min(1, a.turn + dt * 2.2);
+    if (left <= lt && a.back) { a.back = false; a.turn = 0; a.twitch = 0.5; audio.play('screech', { vol: 0.9, pos: [p.x, p.z], rate: 0.75 }); }
+  } else if (type === 'shade') { // a figure with no face that is not always there
+    p.z = zAt(a, t); a.hold = p.z <= a.startZ + 0.05;
+    a.fl = (a.fl || 0) - dt;
+    if (a.fl < -0.4 && Math.random() < dt * 2.5) a.fl = 0.05 + Math.random() * 0.12;
+    a.visible = a.fl <= 0;
+    if (!a.hum && !a.hold) { a.hum = 1; audio.play('ghosthum', { vol: 0.5, pos: [p.x, p.z], rate: 0.6 }); }
+  } else if (type === 'hollow') { // nobody there, only a shadow and wet steps
+    p.z = zAt(a, t); a.hold = p.z <= a.startZ + 0.05;
+    if (!a.hold) {
+      a.stepT = (a.stepT || 0) - dt;
+      if (a.stepT <= 0) { a.stepT = 0.55; audio.play('step', { vol: 0.5, rate: 0.7 + Math.random() * 0.1, pos: [p.x, p.z] }); }
+    }
+    if (!a.breath && p.z > -7) { a.breath = 1; audio.play('breath', { vol: 0.6, pos: [p.x, p.z] }); }
+    if (!a.revealed && p.z > -2.4) { a.revealed = true; a.flashT = 0.16; lightning = Math.max(lightning, 0.25); audio.play('sting2', { vol: 0.7 }); }
+  } else if (type === 'double') { // a second one of someone you just let in
+    const o = a.orig;
+    if (a.state === 'stalk') { a.hold = true; if (o.state === 'run' || o.inside) a.state = 'follow'; }
+    else {
+      a.delay -= dt;
+      if (a.delay <= 0) { a.hold = false; walk(a, 0, DOOR_Z, o.speed, dt); }
+    }
+    if (!a.revealed && p.z > -2.8) { a.revealed = true; a.twitch = 0.4; audio.play('v-mimic', { vol: 0.7, pos: [p.x, p.z], rate: 0.6 }); }
+  }
+  if (type !== 'double' && (type !== 'stillone' || dark)) p.x += (0 - p.x) * Math.min(1, dt * (p.z > -4 ? 2 : 0.15));
+}
+
+function atDoor(a, t, dt) {
+  const type = a.type, p = a.pos;
   if (p.z >= DOOR_Z - 0.02 && a.state !== 'bang') {
     if (doorOpen > 0.3 && G.phase !== 'dead') {
       if (type === 'bloater' && G.phase === 'closing' && !a.rammed) { // forces the doors back open a little

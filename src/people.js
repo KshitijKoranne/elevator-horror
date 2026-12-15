@@ -22,6 +22,10 @@ const CAST = {
   'shambler-kolkata': ['Medical_Male_04', 'Medical_Female_01', 'Male_Adult_12'],
   runner: ['Male_Adult_04', 'Male_Adult_09', 'Sports_Female_02'],
   mimic: ['Male_Adult_17', 'Wood_Male_01'],
+  stillone: ['Female_Adult_11', 'Female_Adult_06', 'Female_Child_02'],
+  backwalker: ['Male_Adult_15', 'Female_Adult_03', 'Male_Adult_03'],
+  shade: ['Male_Adult_09', 'Male_Adult_17'],
+  hollow: ['Male_Adult_12', 'Female_Adult_09'],
 };
 // the walks each part can use; the one nearest the real speed plays
 const GAITS = {
@@ -31,6 +35,8 @@ const GAITS = {
   runner: ['run_injured', 'run_fast_01'],
   mimic: ['walk_fast_01', 'run_neutral', 'run_fast_01'],
   dead: ['run_fast_01', 'run_injured'],
+  shade: ['walk_slow_01', 'walk_neutral_01'],
+  hollow: ['walk_neutral_01', 'walk_slow_01'],
 };
 export const isPerson = role => role in CAST;
 
@@ -100,7 +106,10 @@ export function makePeople(scene, shadowTex) {
       this.visible = true; this.alpha = 1; this.glow = 0; this.hold = false; this.enter = 0;
       this.side = Math.random() < 0.5 ? -1 : 1; this.gait = 0; this.sway = 0; this.twitch = 0; this.ph = 0;
       this.height = opt.height || 1.72; this.dead = !!opt.dead; this.kind = opt.kind;
-      this.speedNow = 0; this.yaw = 0; this.jaw = 0;
+      this.speedNow = 0; this.jaw = 0; this.turn = 0; this.tilt = opt.tilt || 0;
+      this.frozen = !!opt.frozen; this.back = !!opt.back; this.yaw = this.back ? Math.PI : 0; this.black = !!opt.black; this.hollow = !!opt.hollow;
+      const list = CAST[role + '-' + opt.building] || CAST[role];
+      this.id = opt.avatar || list[Math.floor(Math.random() * list.length)];
       this.shadow = new THREE.Mesh(floorShadow, shadowMat(shadowTex));
       this.shadow.renderOrder = -1;
       scene.add(this.group, this.shadow);
@@ -108,10 +117,8 @@ export function makePeople(scene, shadowTex) {
       this.load(opt);
     }
     async load(opt) {
-      const building = opt.building;
       const m = await ready();
-      const list = CAST[this.role + '-' + building] || CAST[this.role];
-      const id = list[Math.floor(Math.random() * list.length)];
+      const id = this.id;
       this.female = id.includes('Female');
       const info = m.avatars[id];
       const src = await loadAvatar(id);
@@ -130,6 +137,7 @@ export function makePeople(scene, shadowTex) {
               alphaTest: t.alpha ? 0.45 : 0, side: t.alpha ? THREE.DoubleSide : THREE.FrontSide,
             });
             mat.userData = { c: t.c, part: old.name.split('_')[1] };
+            if (this.black) { mat.color.setRGB(0.012, 0.012, 0.014); mat.normalMap = null; mat.roughness = 1; } // a shape with no face
             this.mats.push(mat);
             return mat;
           });
@@ -209,28 +217,35 @@ export function makePeople(scene, shadowTex) {
       if (this.revealed && !this.dead) { this.setDead(); }
       g.visible = !!(this.visible && this.loaded) && this.enter < 1; // undefined would still draw
       this.shadow.visible = g.visible && !this.noShadow && this.enter === 0;
+      if (this.hollow && !(this.flashT > 0)) g.visible = false; // nothing there but its shadow
+      this.flashT -= dt;
       if (!this.loaded) return;
       // cross-fade to the walk that fits the speed
-      const want = this.pick(), snap = !this.cur; // first frame: no blend from the stiff rest pose
+      const want = this.pick(), snap = !this.cur, back = this.back && !this.revealed; // first frame: no blend from the stiff rest pose
       if (want !== this.cur) { this.cur = want; this.fade = 0; }
       for (const [n, a] of Object.entries(this.actions)) {
         const target = n === want ? 1 : 0;
         a.weight = snap ? target : a.weight + (target - a.weight) * Math.min(1, dt * 6);
         a.setEffectiveWeight(a.weight);
-        if (n === want && a.speed0 > 0) a.timeScale = THREE.MathUtils.clamp(this.speedNow / a.speed0, 0.4, 2.2);
+        if (n === want && a.speed0 > 0) a.timeScale = THREE.MathUtils.clamp(this.speedNow / a.speed0, 0.4, 2.2) * (back ? -1 : 1);
         else if (n === 'idle_neutral_01') a.timeScale = this.dead ? 0.6 : 1;
       }
-      this.mixer.update(dt);
+      // the clips do not move every bone, so put back what we bent last frame
+      if (this.bent) { this.neck.quaternion.copy(this.bent[0]); this.head.quaternion.copy(this.bent[1]); }
+      if (!this.frozen || snap) this.mixer.update(dt); // frozen: not even breathing
+      if (this.neck && this.head) this.bent = [this.neck.quaternion.clone(), this.head.quaternion.clone()];
       // the true face: the jaw drops far too wide, the head jerks
       this.jaw += ((this.revealed ? 1 : 0) - this.jaw) * Math.min(1, dt * 5);
       if (this.jawBone && this.jaw > 0.01) {
         this.jawBone.quaternion.copy(this.jawRest).multiply(JAW.setFromAxisAngle(AXIS, this.jaw));
         this.jawBone.scale.setScalar(1 + this.jaw * 0.25);
       }
+      if (this.tilt && this.head) this.head.rotateY(this.tilt); // head a little too far to one side
+      if (this.neck && this.turn > 0.01) this.neck.rotateX(this.turn * Math.PI); // the head turns round on its own
       if (this.head && this.twitch && Math.random() < 0.2 * this.twitch) this.head.rotateX((Math.random() - 0.5) * 0.9 * this.twitch);
       if (this.head && this.twitch && Math.random() < 0.2 * this.twitch) this.head.rotateZ((Math.random() - 0.5) * 0.7 * this.twitch);
       g.position.set(px, this.pos.y, pz);
-      const yaw = this.hold || this.speedNow < 0.15 ? 0 : (this.yawT ?? 0);
+      const yaw = (this.hold || this.speedNow < 0.15 ? 0 : (this.yawT ?? 0)) + (this.back ? Math.PI : 0);
       this.yaw += (yaw - this.yaw) * Math.min(1, dt * 6);
       g.rotation.y = this.yaw + this.sway;
       const layer = this.layer;
