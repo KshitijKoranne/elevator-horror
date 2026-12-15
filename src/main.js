@@ -416,4 +416,4 @@ function step(dt) {
 }
 
 requestAnimationFrame(frame);
-boot();
+boot().catch(() => { document.querySelector("#screen-loading p").textContent = "The building did not load. Reload the page."; });

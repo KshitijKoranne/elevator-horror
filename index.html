@@ -87,6 +87,7 @@
   <div class="loading"><p>Loading the building</p><div class="bar"><i id="load-bar"></i></div></div>
 </section>
 
+<script>addEventListener('error', () => { const p = document.querySelector('#screen-loading p'); if (p) p.textContent = 'This browser cannot run the game. Try Chrome or Safari with graphics turned on.'; });</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
