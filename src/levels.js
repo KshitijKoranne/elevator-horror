@@ -5,7 +5,8 @@ export const BUILDINGS = [
     id: 'mumbai', diff: 'Easy', name: 'Sagar Darshan Tower', city: 'Mumbai',
     blurb: 'A tired housing tower in the middle of a monsoon. Power cuts, wet floors and neighbours who did not get out.',
     doorTime: 1.0, speed: 0.85, rideSec: 1.0,
-    monsters: [['shambler'], ['shambler', 'runner'], ['shambler', 'runner', 'chudail'], ['runner', 'chudail', 'shambler'], ['shambler', 'runner', 'chudail']],
+    monsters: [['shambler', 'lurker'], ['shambler', 'runner', 'lurker'], ['shambler', 'runner', 'chudail', 'lurker'], ['runner', 'chudail', 'shambler', 'lurker'], ['shambler', 'runner', 'chudail', 'lurker']],
+    lurk: ['saree', 'man', 'child'], reveal: 2.1,
     story: [
       'Mumbai. 11:52 at night. The rain has not stopped for three days.',
       'You are Raghav, night liftman at Sagar Darshan, fifty floors of damp concrete and old families. At midnight the grid went down and the generator kicked in. Then the screaming started on the upper floors.',
@@ -17,7 +18,8 @@ export const BUILDINGS = [
     id: 'kolkata', diff: 'Medium', name: 'Hooghly General, Old Wing', city: 'Kolkata',
     blurb: 'A government hospital wing that should have been shut years ago. The night staff never left.',
     doorTime: 1.1, speed: 1.05, rideSec: 1.05,
-    monsters: [['shambler', 'runner'], ['nurse', 'shambler'], ['bloater', 'runner', 'nurse'], ['crawler', 'shambler', 'bloater'], ['nurse', 'crawler', 'bloater', 'runner']],
+    monsters: [['shambler', 'runner', 'lurker'], ['nurse', 'shambler', 'lurker'], ['bloater', 'runner', 'nurse', 'lurker'], ['crawler', 'shambler', 'bloater', 'lurker'], ['nurse', 'crawler', 'bloater', 'runner', 'lurker']],
+    lurk: ['doctor', 'elder', 'guard'], reveal: 1.9,
     story: [
       'Kolkata. 2:10 in the morning. The old wing of Hooghly General is fifty floors of peeling green paint and broken lights.',
       'Someone called you here to fix the service lift. You fixed it. Now you are the only way out for the patients and staff still upstairs.',
@@ -28,7 +30,8 @@ export const BUILDINGS = [
     id: 'gurugram', diff: 'Hard', name: 'Cyber Spire, Tower B', city: 'Gurugram',
     blurb: 'Glass, steel and a night shift that went very wrong. Fast, quiet and clever things in the corridors.',
     doorTime: 1.15, speed: 1.3, rideSec: 1.1,
-    monsters: [['runner', 'crawler'], ['vetal', 'runner'], ['mimic', 'runner', 'vetal'], ['crawler', 'mimic', 'nurse'], ['vetal', 'mimic', 'crawler', 'runner', 'chudail']],
+    monsters: [['runner', 'crawler', 'lurker'], ['vetal', 'runner', 'lurker'], ['mimic', 'runner', 'vetal', 'lurker'], ['crawler', 'mimic', 'nurse', 'lurker'], ['vetal', 'mimic', 'crawler', 'runner', 'chudail', 'lurker']],
+    lurk: ['techie', 'guard', 'man'], reveal: 1.7,
     story: [
       'Gurugram. 3:33 in the morning. Tower B of Cyber Spire is still lit, floor after floor, but nobody is answering their phone.',
       'You run the express lift for the night shift. Tonight the night shift is running from something.',
@@ -49,6 +52,8 @@ export const MONSTER_INFO = {
 };
 
 export const TOTAL_SURVIVORS = 15;
+// how fast each kind of survivor moves: kids run, old people shuffle
+export const SPEED = { adult: 3, child: 3.8, elder: 1.6, doctor: 3.2 };
 
 // Small seeded random so a stage is the same every time you play it.
 export function rng(seed) {
@@ -84,11 +89,14 @@ export function makeRun(bIndex, stage) {
     const survivors = [];
     for (let k = 0; k < n; k++) {
       const kind = r() < 0.12 ? 'child' : r() < 0.1 ? 'elder' : r() < 0.08 + (k === 0 ? 0.05 : 0) ? 'doctor' : 'adult';
-      survivors.push({ kind, delay: 0.3 + k * (0.5 + r() * 0.9) + r() * 0.6, z: -9 - r() * 13, x: (r() - 0.5) * 2 });
+      survivors.push({ kind, delay: 0.3 + k * (0.5 + r() * 0.9) + r() * 0.6, z: kind === 'elder' ? -6 - r() * 5 : -9 - r() * 13, x: (r() - 0.5) * 2 });
     }
     const monsters = [];
-    const type = n === 0 && types.includes('mimic') && r() < 0.6 ? 'mimic' : pick(types);
-    const lastSurv = survivors.length ? Math.max(...survivors.map(s => s.delay - s.z / 3)) : 0;
+    // a lurker looks like a survivor, so it only comes with real survivors, and not too often
+    const kinds = n > 0 ? types : types.filter(t => t !== 'lurker');
+    let type = n === 0 && types.includes('mimic') && r() < 0.6 ? 'mimic' : pick(kinds);
+    if (type === 'lurker' && r() < 0.4) type = pick(kinds.filter(t => t !== 'lurker'));
+    const lastSurv = survivors.length ? Math.max(...survivors.map(s => s.delay - s.z / SPEED[s.kind])) : 0;
     const gap = Math.max(0.9, (2.6 - lvl * 0.11 - late * 0.6) * (0.7 + r() * 0.6));
     const base = { type, arrive: lastSurv + gap, speed: b.speed * (0.9 + late * 0.25 + r() * 0.15) };
     monsters.push(base);

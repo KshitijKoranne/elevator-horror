@@ -206,6 +206,7 @@ export function createStage(canvas) {
       this.shadow.material.uniforms.clipMode.value = 1;
       scene.add(this.mesh, this.shadow); sprites.add(this);
     }
+    swap(id) { return sheet(id).then(s => { this.s = s; this.u.map.value = s.tex; }); }
     dispose() { scene.remove(this.mesh, this.shadow); this.mesh.material.dispose(); this.shadow.material.dispose(); sprites.delete(this); }
   }
 
@@ -243,7 +244,7 @@ export function createStage(canvas) {
     const k = light * fog;
     a.u.color.value.setRGB(mood.r * k, mood.g * k, mood.b * k);
     const sh = a.shadow, su = sh.material.uniforms;
-    sh.visible = a.visible && !a.ceiling && a.enter === 0 && a.pos.y < 0.3;
+    sh.visible = a.visible && !a.noShadow && !a.ceiling && a.enter === 0 && a.pos.y < 0.3;
     sh.position.set(x, corY - f * EYE / d, 0); sh.scale.set(wpx * 1.5, wpx * 0.35, 1);
     sh.renderOrder = a.mesh.renderOrder - 1; su.clip.value.copy(a.u.clip.value); su.opacity.value = 0.8 * fog;
     a.u.add.value.setRGB(a.glow * 0.5, a.glow * 0.02, a.glow * 0.02);
@@ -331,7 +332,7 @@ export function createStage(canvas) {
   const stage = {
     time: 0, quality: mobile ? 'low' : 'high', mobile, renderer, camera, scene,
     async init() { index = await fetch(ART + 'index.json').then(r => r.json()).catch(() => ({ files: [] })); },
-    setBuilding, setCorridor, render, resize, setQuality, loadScare,
+    setBuilding, setCorridor, render, resize, setQuality, loadScare, has, preload: sheet,
     sprite(type, opt) {
       const any = index.files.filter(n => /^(surv|mon)-/.test(n));
       const fb = type.startsWith('surv') ? ['surv-man', 'surv-saree'] : ['mon-shambler', 'mon-chudail'];
