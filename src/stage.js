@@ -81,8 +81,13 @@ async function plate(id) {
   if (!plates[id]) plates[id] = loader.loadAsync(ART + id + '.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   return plates[id];
 }
+const small = matchMedia('(pointer: coarse)').matches;
 async function sheet(id) {
-  if (!sheets[id]) sheets[id] = Promise.all([fetch(ART + id + '.json').then(r => r.json()), plate(id)]).then(([meta, tex]) => ({ ...meta, tex }));
+  // phones get the 512 px sheet; frames sit in a grid of cols
+  if (!sheets[id]) sheets[id] = fetch(ART + id + '.json').then(r => r.json()).then(async m => {
+    const s = small && m.sm ? { ...m, ...m.sm } : m;
+    return { ...s, cols: s.cols || s.frames, tex: await plate(small && m.sm ? id + '-sm' : id) };
+  });
   return sheets[id];
 }
 const has = id => index.files.includes(id);
@@ -218,7 +223,8 @@ export function createStage(canvas) {
     }
     if (a.ghost) bob += Math.sin(stage.time * 1.3 + a.ph) * 0.04;
     if (a.twitch && Math.random() < 0.15 * a.twitch) { rot += (Math.random() - 0.5) * 0.25 * a.twitch; jx = (Math.random() - 0.5) * 0.08 * a.twitch; }
-    a.u.uvRect.value.set(fr / s.frames, 0, (fr + 1) / s.frames, 1);
+    const cx = fr % s.cols, cy = Math.floor(fr / s.cols), rows = Math.ceil(s.frames / s.cols);
+    a.u.uvRect.value.set(cx / s.cols, 1 - (cy + 1) / rows, (cx + 1) / s.cols, 1 - cy / rows);
     // stepping into the lift: come close, drift to a side, fade
     const d = Math.max(0.3, D0 + (DOOR_Z - a.pos.z) - a.enter * D0 * 0.45);
     const hpx = f * a.height / d, wpx = hpx * s.w / s.h;

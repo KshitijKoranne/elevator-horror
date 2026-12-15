@@ -1,6 +1,8 @@
 name: anim
 on:
   workflow_dispatch:
+    inputs:
+      ids: { description: 'JSON list of sprite ids to redo (empty: only cut-outs)', default: '' }
   workflow_run:
     workflows: [art]
     types: [completed]
@@ -14,7 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q pillow
       - id: p
-        run: echo "ids=$(python tools/art/gen.py --todo-anim)" >> "$GITHUB_OUTPUT"
+        env: { IDS: '${{ inputs.ids }}' }
+        run: echo "ids=${IDS:-$(python tools/art/gen.py --todo-anim)}" >> "$GITHUB_OUTPUT"
   anim:
     needs: plan
     if: needs.plan.outputs.ids != '[]'
@@ -25,7 +28,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
-      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q huggingface_hub pillow "rembg[cpu]"
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q huggingface_hub pillow "rembg[cpu]" numpy
+      - run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          curl -fsSL -o /tmp/x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+          echo "SR_MODEL=/tmp/x4v3.pth" >> "$GITHUB_ENV"
       - env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}', GH_TOKEN: '${{ github.token }}', MODE: wan }
         run: tools/art/sd_setup.sh
       - run: python tools/art/gen.py --anim ${{ matrix.id }}
@@ -34,6 +41,7 @@ jobs:
           name: 'anim-${{ matrix.id }}'
           path: |
             public/art/${{ matrix.id }}.webp
+            public/art/${{ matrix.id }}-sm.webp
             public/art/${{ matrix.id }}.json
             public/art/dbg-${{ matrix.id }}.jpg
   commit:

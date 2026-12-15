@@ -65,20 +65,42 @@ def loop(cells):
     return cells[best[1]:best[2]]
 
 def write_sheet(job, cells, fps, is_still):
-    H = job.get('cellh', 512)
     cells = [c.crop(c.getbbox()) for c in cells]
-    cells = [c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS) for c in cells]
-    W = max(c.width for c in cells)
-    sheet = Image.new('RGBA', (W * len(cells), H))
-    for i, c in enumerate(cells): sheet.paste(c, (i * W + (W - c.width) // 2, 0))
-    sheet.save(OUT / f"{job['id']}.webp", quality=84, method=6)
-    (OUT / f"{job['id']}.json").write_text(json.dumps({'frames': len(cells), 'w': W, 'h': H, 'fps': fps, 'still': is_still}))
+    meta = {'frames': len(cells), 'fps': fps, 'still': is_still}
+    for H, name in ((job.get('cellh', 768), job['id']), (512, job['id'] + '-sm')):  # -sm for phones
+        cs = [c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS) for c in cells]
+        W = max(c.width for c in cs); cols = max(1, min(len(cs), 4096 // W))  # grid: phones take 4096 px at most
+        rows = -(-len(cs) // cols)
+        sheet = Image.new('RGBA', (W * cols, H * rows))
+        for i, c in enumerate(cs): sheet.paste(c, ((i % cols) * W + (W - c.width) // 2, (i // cols) * H))
+        sheet.save(OUT / f"{name}.webp", quality=86, method=6)
+        if name == job['id']: meta.update(w=W, h=H, cols=cols)
+        else: meta['sm'] = {'w': W, 'h': H, 'cols': cols}
+    (OUT / f"{job['id']}.json").write_text(json.dumps(meta))
 
-def sprite(job):
+_sr = None
+def sharpen(im):
+    # Real-ESRGAN general x4v3 (BSD-3) on CPU, kept at 2x: the clip decoder is soft
+    global _sr
+    import torch, torch.nn as nn, numpy as np
+    if _sr is None:
+        body = [nn.Conv2d(3, 64, 3, 1, 1), nn.PReLU(64)]
+        for _ in range(32): body += [nn.Conv2d(64, 64, 3, 1, 1), nn.PReLU(64)]
+        _sr = nn.Sequential(*body, nn.Conv2d(64, 48, 3, 1, 1), nn.PixelShuffle(4))
+        sd = torch.load(os.environ['SR_MODEL'], map_location='cpu')
+        sd = sd.get('params', sd.get('params_ema', sd))
+        _sr.load_state_dict({k.replace('body.', ''): v for k, v in sd.items() if k.startswith('body.')}); _sr.eval()
+    x = torch.from_numpy(np.asarray(im.convert('RGB'), dtype=np.float32) / 255).permute(2, 0, 1)[None]
+    with torch.no_grad():
+        y = _sr(x) + nn.functional.interpolate(x, scale_factor=4, mode='nearest')
+    y = Image.fromarray((y[0].permute(1, 2, 0).clamp(0, 1).numpy() * 255).round().astype('uint8'))
+    return y.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+
+def sprite(job, force=False):
     img = still_path(job)
     meta = OUT / f"{job['id']}.json"
     animated = meta.exists() and not json.loads(meta.read_text()).get('still')
-    if animated: return
+    if animated and not force: return
     vid = RAW / f"{job['id']}.mp4"
     try:
         video(img, job['motion'], vid)
@@ -89,20 +111,31 @@ def sprite(job):
         dbg = [Image.open(f).convert('RGB').resize((160, 277)) for f in raw[::max(1, len(raw) // 8)][:8]]  # contact sheet to check the motion
         sheet = Image.new('RGB', (160 * len(dbg), 277)); [sheet.paste(d, (i * 160, 0)) for i, d in enumerate(dbg)]
         sheet.save(OUT / f"dbg-{job['id']}.jpg", quality=70)
-        cuts = [cut(Image.open(f)) for f in raw[1:]]  # frame 0 is the input still at another scale
+        cuts = [cut(sharpen(Image.open(f)) if os.environ.get('SR_MODEL') else Image.open(f)) for f in raw[1:]]  # frame 0 is the input still at another scale
         fh = cuts[0].height
         solid = lambda c: c.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()  # ignore faint shadow
-        cells = [c for c in cuts if (b := solid(c)) and b[3] < fh - 2 and b[1] > 2]
+        cells = [c for c in cuts if (b := solid(c)) and b[3] < fh - 2 and (job.get('hang') or b[1] > 2)]
         if len(cells) < 6: raise RuntimeError('figure left the frame')
         write_sheet(job, loop(cells), fps, False); print('clip ok', job['id'], flush=True); return
     except Exception as e:
         print('clip skipped', job['id'], str(e)[:160], flush=True)
+        if animated: return  # keep the clip we have
     if not meta.exists(): write_sheet(job, [cut(Image.open(img))], 1, True); print('cut-out ok', job['id'])
+
+def padded(job):
+    # the clip model zooms in, so give the figure room: small in a grey frame of the clip's shape
+    im = Image.open(still_path(job)).convert('RGB')
+    g = sorted(im.getpixel(p) for p in ((4, 4), (im.width - 5, 4), (4, im.height // 2), (im.width - 5, im.height // 2)))[1]
+    W, H = 480 * 2, 832 * 2
+    k = H / job.get('pad', 1.45) / im.height
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    c = Image.new('RGB', (W, H), g); c.paste(im, ((W - im.width) // 2, (H - im.height) // 2))
+    p = RAW / f"{job['id']}-pad.png"; c.save(p); return p
 
 def cpu_clip(job, path):
     # FastWan 2.2 TI2V 5B on this machine's CPU: 3 steps, 480x832, about 25 minutes
     cmd = [os.environ['SD'], '-M', 'vid_gen', '--diffusion-model', os.environ['SD_WAN'], '--type', 'q8_0',
-           '--taesd', os.environ['SD_TAE'], '--t5xxl', os.environ['SD_UMT5'], '-i', str(still_path(job)),
+           '--taesd', os.environ['SD_TAE'], '--t5xxl', os.environ['SD_UMT5'], '-i', str(padded(job)),
            '-p', job['motion'], '--sampling-method', 'lcm', '--steps', '3', '--cfg-scale', '1',
            '--sigmas', '1,0.757,0.522,0', '-W', '480', '-H', '832', '--video-frames', str(job.get('frames', 33)),
            '--fps', '16', '-t', str(os.cpu_count()), '-o', str(path), '-s', '7']
@@ -115,8 +148,7 @@ if '--anim' in sys.argv:  # one sprite, given by id
     job = next(j for j in ALL if j['id'] == sys.argv[-1])
     vid = RAW / f"{job['id']}.avi"; cpu_clip(job, vid)
     video = lambda img, prompt, path: shutil.copy(vid, path)
-    (OUT / f"{job['id']}.json").exists() and (OUT / f"{job['id']}.json").unlink()
-    sprite(job); sys.exit()
+    sprite(job, force=True); sys.exit()
 
 bad = 0
 for job in jobs:
