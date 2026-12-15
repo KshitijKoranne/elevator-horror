@@ -370,7 +370,7 @@ export function createStage(canvas) {
       this.rate = 1; this.t = Math.random() * 10; this.visible = true; this.alpha = 1; this.glow = 0;
       this.hold = false; this.enter = 0; this.side = Math.random() < 0.5 ? -1 : 1;
       this.gait = 0; this.sway = 0; this.twitch = 0; this.ph = Math.random() * 6;
-      if (id) sheet(id).then(s => { this.s = s; this.u.map.value = s.tex; }).catch(() => {});
+      if (id) this.ready = this.swap(id);
       this.shadow = new THREE.Mesh(quad, layerMat(shadowTex)); this.shadow.visible = false;
       this.shadow.material.uniforms.clipMode.value = 1;
       scene.add(this.mesh, this.shadow); sprites.add(this);
@@ -547,10 +547,10 @@ export function createStage(canvas) {
     collector() {
       const a = new Sprite(null, { height: 2.18 });
       a.flip = false;
-      plate('collector').then(tex => {
+      a.ready = plate('collector').then(tex => {
         a.s = { frames: 1, cols: 1, fps: 1, w: 2, h: 3 };
         a.u.map.value = tex;
-      }).catch(() => {});
+      });
       return a;
     },
     setBuilding, setCorridor, render, resize, setQuality, loadScare, has, preload: sheet,

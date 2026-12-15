@@ -123,7 +123,7 @@ function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
 
 async function startRun(b, s, daily = 0) {
   show('loading');
-  try { await S.setBuilding(BUILDINGS[b].id); }
+  try { await backgroundReady; await S.setBuilding(BUILDINGS[b].id); }
   catch { show('title'); $('friend').hidden = false; $('friend').textContent = 'The lift lost power. Reload to try again.'; return; }
   played();
   clearActors();
@@ -162,6 +162,12 @@ async function arrive() {
   showFloor(st.floor, false);
   G.phase = 'wait';
   const current = G;
+  const pending = setTimeout(() => {
+    if (G === current && G.phase === 'wait') {
+      $('hud-hint').textContent = 'Waiting for the lift…';
+      $('hud-hint').style.opacity = 1;
+    }
+  }, 1200);
   await S.setCorridor(st.floor);
   if (G !== current) return;
   clearActors();
@@ -193,7 +199,13 @@ async function arrive() {
     if (twin) { a.orig = twin; twin.twin = a; a.pos.set(twin.pos.x + 0.3, 0, twin.pos.z - 1.3); a.delay = G.run.building.twinGap; }
     actors.push(a);
   }
-  if (st.monsters[0]) S.loadScare(scareOf(st.monsters[0]));
+  // Do not start a lethal countdown while the player is still downloading an actor.
+  await Promise.all(actors.map(a => a.ready));
+  if (G !== current) return;
+  clearTimeout(pending);
+  if (G.stop === 0) $('hud-hint').textContent = S.mobile ? 'Wait for survivors. Tap CLOSE before it gets in.' : 'Wait for survivors. Press CLOSE or Space before it gets in.';
+  else $('hud-hint').style.opacity = 0;
+  if (st.monsters[0]) S.loadScare(scareOf(st.monsters[0])).catch(() => {});
   lightTarget = st.dark ? 0.22 : 1;
   G.ghostly = st.monsters.some(m => ['chudail', 'nurse', 'stillone'].includes(m.type));
   G.phase = 'opening'; G.t = 0; G.blinkT = 1.2; G.bangT = 0;
@@ -293,7 +305,7 @@ function caught(a) {
   }
   G.phase = 'dead'; G.t = 0; G.dead = true;
   a.state = 'kill';
-  S.loadScare(scareOf(a.m || { type: a.type })); scare = { t: 0, gore: save.gore, collector: a.type === 'collector' }; $('hud').style.opacity = 0;
+  S.loadScare(scareOf(a.m || { type: a.type })).catch(() => {}); scare = { t: 0, gore: save.gore, collector: a.type === 'collector' }; $('hud').style.opacity = 0;
   audio.play('scream', { vol: 1 }); audio.play('sting1', { vol: 1 }); audio.play(save.gore ? 'splat' : 'hit1', { vol: 1, delay: 0.35 });
   flash = save.gore ? 1 : 0.5; shake = 1;
 }
@@ -401,7 +413,13 @@ function tickRun(dt) {
     doorOpen = 0;
     if (k >= 1) {
       if (G.final) { G.phase = 'over'; G.t = 0; audio.play('ding'); return; }
-      arrive();
+      const run = G;
+      arrive().catch(() => {
+        if (G !== run) return;
+        $('btn-leave').click();
+        $('friend').hidden = false;
+        $('friend').textContent = 'A floor could not load. Reload to reconnect.';
+      });
     }
     return;
   }
@@ -599,22 +617,28 @@ function atDoor(a, t, dt) {
 
 // ---------- title backdrop ----------
 let title = null;
+let backgroundReady;
 async function boot() {
   manager.onProgress = (u, l, t) => { $('load-bar').style.width = (l / t * 100) + '%'; };
   await S.init();
+  show('title');
+  $('fade').style.opacity = 0;
+  backgroundReady = prepareLobby();
+  await backgroundReady;
+}
+async function prepareLobby() {
   await S.setBuilding('mumbai');
   await S.setCorridor(37);
   title = S.person('shambler', { height: 1.75, dead: true });
   title.pos.set(0.15, 0, -19); title.hold = true;
+  title.ready.catch(() => {});
   doorOpen = 1;
-  show('title');
-  $('fade').style.opacity = 0;
 }
 
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  if (paused || (import.meta.env.DEV && window.__hold)) return;
+  if (paused || !$('screen-title').hidden || (import.meta.env.DEV && window.__hold)) return;
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   step(dt); draw(dt);
 }

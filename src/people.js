@@ -115,7 +115,7 @@ export function makePeople(scene, shadowTex) {
       this.shadow.renderOrder = -1;
       scene.add(this.group, this.shadow);
       all.add(this);
-      this.load(opt);
+      this.ready = this.load(opt);
     }
     async load(opt) {
       const m = await ready();

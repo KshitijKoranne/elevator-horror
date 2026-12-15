@@ -74,7 +74,7 @@ button:disabled { opacity: .3; cursor: default; }
 .bar { width: 220px; height: 2px; background: #222; margin: 14px auto 0; }
 .bar i { display: block; height: 100%; width: 0; background: #b3261e; transition: width .2s; }
 
-#screen-title { justify-items:start; padding-inline:clamp(22px,8vw,160px); background:linear-gradient(90deg,#050607 0%,#060605e6 30%,#08080650 67%,#02030188); }
+#screen-title { justify-items:start; padding-inline:clamp(22px,8vw,160px); background:#060606 url(/art/night.webp) 75% 36% / cover no-repeat; }
 .title-wrap { text-align:left; max-width:100%; }
 .title-wrap h1 { font-size:clamp(54px,9vw,136px); line-height:.97; }
 .title-wrap .kicker { color:#e8a35e; margin-bottom:22px; }
@@ -88,7 +88,7 @@ button:disabled { opacity: .3; cursor: default; }
 #hud-hint { opacity:1; line-height:1.5; text-shadow:0 1px 4px black,0 1px 4px black; }
 button:focus-visible { outline:2px solid #ffb85a; outline-offset:4px; }
 @media(max-width:650px) {
- #screen-title { align-items:end; background:linear-gradient(0deg,#060505 2%,#070605e6 32%,#07060522 85%); padding-bottom:max(36px,env(safe-area-inset-bottom)); }
+ #screen-title { align-items:end; background:linear-gradient(0deg,#060505 2%,#070605e6 32%,#07060500 64%), #060505 url(/art/night.webp) 78% 35% / cover no-repeat; padding-bottom:max(36px,env(safe-area-inset-bottom)); }
  .title-wrap .big { margin-top:18px; }
  .title-wrap .kicker { margin-bottom:14px; }
  #hud-stage { font-size:10px; letter-spacing:.1em; }
