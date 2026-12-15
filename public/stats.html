@@ -1,13 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Last Floor Down · stats</title><meta name="robots" content="noindex">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#ddd;font:16px system-ui}
-main{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;text-align:center}b{display:block;font-size:56px;color:#e33}p{grid-column:1/-1;color:#777;font-size:13px}</style></head>
-<body><main><div><b id="online">–</b>online now</div><div><b id="players">–</b>players</div><div><b id="plays">–</b>games started</div><p id="note">Updates every 15 seconds.</p></main>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Last Floor Down · Audience</title>
+<style>
+body{background:#100f0e;color:#eee6d8;font:16px/1.6 system-ui;margin:6vh auto;padding:0 5%;max-width:900px}
+small,th{color:#e0ac68;letter-spacing:.1em;text-transform:uppercase} h1{font:normal clamp(32px,6vw,56px) Georgia;margin:.3em 0}
+button{float:right;font:inherit;padding:.4em 1em;color:inherit;background:transparent;border:1px solid #796548;cursor:pointer}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:2em 0}
+div{border-top:1px solid #665847;padding-top:12px}strong{display:block;font:38px Georgia;margin-top:8px}
+article{overflow:auto}table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #39342e}th{font-size:11px}td:first-child,th:first-child{text-align:left}p{color:#c5bcaf}
+</style>
+<button>Refresh</button><small>Last Floor Down</small><h1>Audience</h1>
+<p id="status" role="status">Loading counts…</p><section></section><article><table></table></article>
+<p>Visitors and players count browsers on their first recorded visit and first shift. Repeat visits and retries add to views and runs. Clearing browser data or switching devices can count someone again. Shared traffic comes from challenge links. Dates use India time.</p>
 <script>
-async function tick() {
-  const d = await fetch('/api/ping').then(r => r.json()).catch(() => null);
-  if (!d || !d.ready) { document.getElementById('note').textContent = 'The counter is not connected yet.'; return; }
-  for (const k of ['online', 'players', 'plays']) document.getElementById(k).textContent = d[k];
+const key=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+const columns={visitors:'Visitors',players:'Players',views:'Views',runs:'Runs',sharedViews:'Shared views',sharedRuns:'Shared runs'};
+const $=s=>document.querySelector(s);
+const values=row=>Object.keys(columns).map(k=>(row[k]||0).toLocaleString('en-IN'));
+async function refresh(){
+  try {
+    const r=await fetch('/api/ping',{headers:{Authorization:'Bearer '+key}});
+    if(!r.ok) throw Error(r.status===401?'Open your private dashboard file to sign in.':'Counts temporarily unavailable. Try Refresh.');
+    const {totals,days,since}=await r.json();
+    $('#status').textContent='Tracking since '+new Date(since).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})+' · Updated '+new Date().toLocaleTimeString();
+    const labels=Object.values(columns);
+    $('section').innerHTML=values(totals).map((n,i)=>'<div>'+labels[i]+'<strong>'+n+'</strong></div>').join('');
+    $('table').innerHTML='<tr><th>Date</th><th>'+labels.join('</th><th>')+'</th></tr>'+Object.keys(days).sort().reverse().map(d=>'<tr><td>'+d+'</td><td>'+values(days[d]).join('</td><td>')+'</td></tr>').join('');
+  }catch(e){$('#status').textContent=e.message}
 }
-tick(); setInterval(tick, 15000);
-</script></body></html>
+$('button').onclick=refresh;
+refresh();
+</script></html>

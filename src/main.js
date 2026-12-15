@@ -102,9 +102,9 @@ const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
 
 async function startRun(b, s) {
-  played();
   show('loading');
   await S.setBuilding(BUILDINGS[b].id);
+  played();
   clearActors();
   const run = makeRun(b, s);
   G = { run, b, s, stop: -1, floor: 50, phase: 'ride', t: 0, saved: 0, lost: 0, doctor: 0, from: 50, to: run.stops[0].floor, rideLen: 0, dead: false };

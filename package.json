@@ -10,6 +10,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
     "@fontsource/special-elite": "^5.3.1",
+    "@vercel/blob": "^2.9.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
