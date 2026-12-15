@@ -328,18 +328,18 @@
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 21,
+    "seed": 33,
     "nomotion": true,
-    "prompt": "full body photo of a ghoul Indian man in a pale blue office shirt and dark trousers carrying a cloth bag, the skin of his face sliding off showing raw red muscle and teeth, milky white eyes, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a ghoul Indian man in a pale blue office shirt and dark trousers carrying a cloth bag, his face has no skin at all, a wet bloody skull face with bare red muscle, lidless bulging eyes and bare teeth, blood soaking his shirt collar, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-child",
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 21,
+    "seed": 33,
     "nomotion": true,
-    "prompt": "full body photo of a possessed Indian schoolgirl in a white school uniform with a red and blue backpack, eyes pitch black, grey cracked skin with dark veins, black tears, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a possessed Indian schoolgirl in a white school uniform with a red and blue backpack, her eyes are solid black with no whites, thick black liquid pouring from her eyes and nose down her chin and uniform, ash grey dead skin with black veins on her face, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-doctor",
@@ -355,9 +355,9 @@
     "kind": "sprite",
     "w": 768,
     "h": 1344,
-    "seed": 21,
+    "seed": 33,
     "nomotion": true,
-    "prompt": "full body photo of a possessed old Indian man in a dirty white kurta and pyjama with a walking stick, his neck twisted so his head hangs sideways too far, eyes rolled back white, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+    "prompt": "full body photo of a dead old Indian man in a dirty white kurta and pyjama with a walking stick, his eyes are empty black bleeding sockets, ash grey rotting skin, blood running from the sockets down his white beard, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   },
   {
     "id": "rev-guard",
