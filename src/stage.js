@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { makePeople } from './people.js';
 
 export const manager = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(manager);
@@ -98,11 +99,22 @@ export function createStage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x000000);
+  renderer.setClearColor(0x000000, 1);
+  // layers: 0 corridor and its photo people, 1 3D people in the corridor, 2 doors and lift,
+  // 3 3D people stepping into the lift, 4 the jump scare
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+  const camFront = camera.clone(), camTop = camera.clone();
+  camFront.layers.set(2); camTop.layers.set(4);
+  const persp = new THREE.PerspectiveCamera(), persp2 = new THREE.PerspectiveCamera();
+  persp.layers.set(1); persp2.layers.set(3);
+  scene.fog = new THREE.Fog(0x000000, 3, 27);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x201810, 1), key = new THREE.DirectionalLight(0xffffff, 1);
+  key.position.set(0.4, 3, 2); hemi.layers.enableAll(); key.layers.enableAll(); key.target.layers.enableAll();
+  scene.add(hemi, key, key.target);
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
-  composer.addPass(new RenderPass(scene, camera));
+  const passes = [camera, persp, camFront, persp2, camTop].map((c, i) => { const p = new RenderPass(scene, c); p.clear = i === 0; return p; });
+  passes.forEach(p => composer.addPass(p));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.35, 0.5, 0.86);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -118,6 +130,8 @@ export function createStage(canvas) {
   const blood = new THREE.Mesh(quad, layerMat(null)); blood.renderOrder = 950; blood.visible = false;
   blood.material.uniforms.lumaKey.value = 1;
   scene.add(cor, doorL, doorR, lift, scare, blood);
+  for (const m of [doorL, doorR, lift]) m.layers.set(2);
+  for (const m of [scare, blood]) m.layers.set(4);
   for (const m of [doorL, doorR]) m.material.uniforms.clipMode.value = 1;
   lift.material.uniforms.clipMode.value = 2;
 
@@ -130,6 +144,7 @@ export function createStage(canvas) {
   sx.setTransform(1, 0, 0, 0.25, 0, 6); sx.fillStyle = gr; sx.fillRect(0, 0, 64, 64);
   const shadowTex = new THREE.CanvasTexture(sc);
   const sprites = new Set();
+  const { Person, all: people } = makePeople(scene, shadowTex);
   let view = { w: 1, h: 1, cx: 0, cy: 0 };
 
   // image pixel -> world
@@ -242,6 +257,7 @@ export function createStage(canvas) {
     a.mesh.position.set(x, y, 0);
     a.mesh.rotation.z = a.ceiling ? -rot : rot;
     a.mesh.renderOrder = a.enter > 0 ? 700 : 100 + Math.round(400 - d * 15);
+    a.mesh.layers.set(a.enter > 0 ? 2 : 0); a.shadow.layers.set(a.mesh.layers.mask === 1 ? 0 : 2);
     a.u.clipMode.value = a.enter > 0 ? 0 : 1;
     a.u.clip.value.set(door.x0, door.y0, door.x1, door.y1);
     const fog = 1 - 0.8 * THREE.MathUtils.smoothstep(d, 3, 22);
@@ -287,6 +303,7 @@ export function createStage(canvas) {
     camera.left = -view.w / 2; camera.right = view.w / 2; camera.top = view.h / 2; camera.bottom = -view.h / 2;
     camera.position.set(view.cx + jx, view.cy + jy + bob, 5);
     camera.updateProjectionMatrix();
+    for (const c of [camFront, camTop]) { c.left = camera.left; c.right = camera.right; c.top = camera.top; c.bottom = camera.bottom; c.position.copy(camera.position); c.updateProjectionMatrix(); }
     // near things move more than far things when the head moves
     lift.position.set(-lx, -ly, 0);
     const lu = lift.material.uniforms; lu.clip.value.set(door.x0 - lx, door.y0 - ly, door.x1 - lx, door.y1 - ly);
@@ -304,6 +321,19 @@ export function createStage(canvas) {
     cor.material.uniforms.color.value.setRGB(ck * L.tint[0], ck * L.tint[1], ck * L.tint[2]);
     cor.material.uniforms.add.value.setRGB(s.lightning * 0.5, s.lightning * 0.55, s.lightning * 0.7);
     for (const a of sprites) { placeSprite(a, dt, s.light + s.lightning * 0.6); if (!cor.visible && !a.enter) a.mesh.visible = false; }
+    // the 3D camera sees exactly what the corridor photo's camera saw
+    const corY = cor.position.y + cor.scale.y * (0.5 - cor.userData.vpy);
+    const cx = (door.cx + (cor.position.x - door.cx) * 0.4 - camera.position.x) / (view.w / 2), cy = (corY - camera.position.y) / (view.h / 2);
+    const n = 0.05, fr = 60;
+    for (const c of [persp, persp2]) {
+      c.position.set(0, EYE, DOOR_Z + D0); c.updateMatrixWorld();
+      c.projectionMatrix.set(2 * f / view.w, 0, -cx, 0, 0, 2 * f / view.h, -cy, 0, 0, 0, -(fr + n) / (fr - n), -2 * fr * n / (fr - n), 0, 0, -1, 0);
+      c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    }
+    const lk2 = s.light + s.lightning * 0.6;
+    hemi.color.copy(mood).multiplyScalar(2.2 * lk2); hemi.groundColor.copy(mood).multiplyScalar(0.35 * lk2);
+    key.color.copy(mood).multiplyScalar(1.6 * lk2);
+    for (const p of people) { p.update(dt); if (!cor.visible && !p.enter) p.group.visible = p.shadow.visible = false; }
     // jump scare: the face fills the screen and keeps coming
     if (s.scare) {
       scare.visible = true;
@@ -337,6 +367,7 @@ export function createStage(canvas) {
     time: 0, quality: mobile ? 'low' : 'high', mobile, renderer, camera, scene,
     async init() { index = await fetch(ART + 'index.json').then(r => r.json()).catch(() => ({ files: [] })); },
     setBuilding, setCorridor, render, resize, setQuality, loadScare, has, preload: sheet,
+    person(role, opt = {}) { return new Person(role, { ...opt, building: stage.building }); },
     sprite(type, opt) {
       const any = index.files.filter(n => /^(surv|mon)-/.test(n));
       const fb = type.startsWith('surv') ? ['surv-man', 'surv-saree'] : ['mon-shambler', 'mon-chudail'];

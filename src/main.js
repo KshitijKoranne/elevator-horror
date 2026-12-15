@@ -92,6 +92,7 @@ function shout(a, thanks) {
   audio.play(n, { vol: thanks ? 0.6 : 0.85, pos: thanks ? undefined : [a.pos.x, a.pos.z], rate: g === 'c' && thanks ? 1.2 : a.sid === 'surv-elder' ? 0.88 : 0.95 + Math.random() * 0.1 });
 }
 const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7 };
+const BODY = { shambler: 2, runner: 2, lurker: 1, mimic: 1 }; // 2: dead from the start
 const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.4, mimic: 1.3 };
 
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
@@ -134,7 +135,7 @@ async function arrive() {
   for (const sv of st.survivors) {
     const list = SURV[sv.kind] || SURV.adult;
     const sid = list[Math.floor(r() * list.length)];
-    const a = S.sprite(sid, { height: (HEIGHT[sv.kind] || 1.72) * (0.96 + r() * 0.08) }); a.sid = sid;
+    const a = S.person(sid.slice(5), { height: (HEIGHT[sv.kind] || 1.72) * (0.96 + r() * 0.08), kind: sv.kind }); a.sid = sid;
     a.type = 'survivor'; a.kind = sv.kind; a.speed = SPEED[sv.kind] * (0.92 + r() * 0.16);
     a.stride = { adult: 2.3, child: 1.9, elder: 1.1, doctor: 2.3 }[sv.kind] * (0.9 + r() * 0.2);
     a.delay = sv.delay; a.state = 'wait';
@@ -143,12 +144,13 @@ async function arrive() {
   }
   for (const m of st.monsters) {
     if (m.type === 'lurker') { // looks like one of them until it is close
-      const k = G.run.building.lurk.filter(k => S.has('rev-' + k));
-      if (!k.length) m.type = 'shambler';
-      else { m.rev = k[Math.floor(r() * k.length)]; S.preload('rev-' + m.rev); }
+      const k = G.run.building.lurk;
+      m.rev = k[Math.floor(r() * k.length)];
     }
-    const look = m.type === 'lurker' ? 'surv-' + m.rev : pickLook(m.type, r);
-    const a = S.sprite(look, { height: (HEIGHT[m.rev] || HEIGHT[m.type] || 1.72) * (0.95 + r() * 0.1), ghost: m.type === 'chudail' || m.type === 'nurse' ? 1 : 0 });
+    const h = (HEIGHT[m.rev] || HEIGHT[m.type] || 1.72) * (0.95 + r() * 0.1);
+    // people-shaped monsters are real 3D bodies; ghosts and the swollen and crawling things stay photos
+    const a = BODY[m.type] ? S.person(m.type === 'lurker' ? m.rev : m.type, { height: h, dead: BODY[m.type] === 2, reveal: BODY[m.type] === 1 })
+      : S.sprite(pickLook(m.type, r), { height: h, ghost: m.type === 'chudail' || m.type === 'nurse' ? 1 : 0 });
     a.type = m.type; a.rate = 0.8 + r() * 0.45;
     a.stride = { shambler: 1.0, runner: 2.6, bloater: 0.9, lurker: 1.6, mimic: 1.5, crawler: 1.1 }[m.type];
     setupMonster(a, m, r);
@@ -422,7 +424,7 @@ async function boot() {
   await S.init();
   await S.setBuilding('mumbai');
   await S.setCorridor(37);
-  title = S.sprite('mon-shambler', { height: 1.75 });
+  title = S.person('shambler', { height: 1.75, dead: true });
   title.pos.set(0.15, 0, -19); title.hold = true;
   doorOpen = 1;
   show('title');
