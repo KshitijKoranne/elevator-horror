@@ -89,7 +89,7 @@ export function makeRun(bIndex, stage) {
     const survivors = [];
     for (let k = 0; k < n; k++) {
       const kind = r() < 0.12 ? 'child' : r() < 0.1 ? 'elder' : r() < 0.08 + (k === 0 ? 0.05 : 0) ? 'doctor' : 'adult';
-      survivors.push({ kind, delay: 0.3 + k * (0.5 + r() * 0.9) + r() * 0.6, z: kind === 'elder' ? -6 - r() * 5 : -9 - r() * 13, x: (r() - 0.5) * 2 });
+      survivors.push({ kind, delay: 0.3 + k * (0.5 + r() * 0.9) + r() * 0.6, z: kind === 'elder' ? -5 - r() * 5 : -7 - r() * 9, x: (r() - 0.5) * 2 }); // in front of the monsters, so nobody steps out of them
     }
     const monsters = [];
     // a lurker looks like a survivor, so it only comes with real survivors, and not too often
