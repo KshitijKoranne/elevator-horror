@@ -66,10 +66,9 @@ def loop(cells):
     return cells[best[1]:best[2]]
 
 def write_sheet(job, cells, fps, is_still):
-    # one crop box for all frames, from the solid figure (no faint shadow): no size jumps, true height
-    bs = [b for c in cells if (b := c.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox())]
-    box = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs))
-    cells = [c.crop(box) for c in cells]
+    # crop each frame to the solid figure (no faint shadow): every frame is head to feet, so all sizes match
+    solid = lambda c: c.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox() or c.getbbox()
+    cells = [c.crop(solid(c)) for c in cells]
     meta = {'frames': len(cells), 'fps': fps, 'still': is_still}
     for H, name in ((job.get('cellh', 768), job['id']), (512, job['id'] + '-sm')):  # -sm for phones
         cs = [c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS) for c in cells]
