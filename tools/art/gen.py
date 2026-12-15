@@ -22,7 +22,7 @@ jobs = [j for i, j in enumerate(j for j in ALL if need_still(j)) if i % NSHARD =
 if '--count' in sys.argv:
     print(sum(need_still(j) for j in jobs)); sys.exit()
 if '--todo-anim' in sys.argv:  # sprites that are still cut-outs
-    ids = [j['id'] for j in ALL if j['kind'] == 'sprite' and (SRC / f"{j['id']}.png").exists()
+    ids = [j['id'] for j in ALL if j['kind'] == 'sprite' and not j.get('nomotion') and (SRC / f"{j['id']}.png").exists()
            and json.loads((OUT / f"{j['id']}.json").read_text() if (OUT / f"{j['id']}.json").exists() else '{"still":true}').get('still')]
     print(json.dumps(ids)); sys.exit()
 
@@ -34,6 +34,7 @@ def still(job, path):
            '--cfg-scale', '1', '--sampling-method', 'euler', '--steps', str(job.get('steps', 4)),
            '-W', str(w), '-H', str(h), '--seed', str(job.get('seed', 7)), '-t', str(os.cpu_count()),
            '--vae-tiling', '-o', str(path)]
+    if job.get('init'): cmd += ['-i', str(SRC / f"{job['init']}.png"), '--strength', str(job.get('strength', 0.6))]  # same person, changed
     t = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode or not path.exists():
@@ -65,7 +66,10 @@ def loop(cells):
     return cells[best[1]:best[2]]
 
 def write_sheet(job, cells, fps, is_still):
-    cells = [c.crop(c.getbbox()) for c in cells]
+    # one crop box for all frames, from the solid figure (no faint shadow): no size jumps, true height
+    bs = [b for c in cells if (b := c.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox())]
+    box = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs))
+    cells = [c.crop(box) for c in cells]
     meta = {'frames': len(cells), 'fps': fps, 'still': is_still}
     for H, name in ((job.get('cellh', 768), job['id']), (512, job['id'] + '-sm')):  # -sm for phones
         cs = [c.resize((max(1, round(c.width * H / c.height)), H), Image.LANCZOS) for c in cells]

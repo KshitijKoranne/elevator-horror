@@ -286,5 +286,109 @@
     "h": 1024,
     "seed": 3,
     "prompt": "thick fresh dark red blood splattered across a sheet of glass and running down in drips, pure black background, nothing else, high contrast macro photo"
+  },
+  {
+    "id": "mon-shambler2",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 11,
+    "prompt": "full body photo of a zombie woman in a torn wet cotton nightie, grey rotting skin, matted hair, blood around the mouth, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+    "motion": "the zombie woman shambles slowly, dragging one foot in place, not moving forward, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
+  },
+  {
+    "id": "mon-shambler3",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 12,
+    "prompt": "full body photo of a zombie old night watchman in a torn khaki uniform holding a broken bamboo stick, grey rotting skin, one eye missing, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+    "motion": "the zombie limps stiffly in place, not moving forward, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
+  },
+  {
+    "id": "mon-runner2",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 13,
+    "prompt": "full body photo of a feral zombie young man in a torn blood-soaked vest and shorts, bare feet, wild white eyes, teeth bared, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light",
+    "motion": "the zombie sprints wildly in place, not moving forward, static camera, no zoom, same framing, whole body in view head to feet, plain grey background"
+  },
+  {
+    "id": "rev-saree",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-saree",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same young woman in a saree, now a ghost: her head tilted sideways at a broken angle, long wet black hair hanging over half her face, eyes completely black, grey dead skin, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "rev-man",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-man",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same tired man, now a ghoul: the skin of his face slipping and peeling off showing raw red flesh, milky white eyes, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "rev-child",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-child",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same schoolgirl, now possessed: eyes completely black, grey cracked skin, dark veins across her face, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "rev-doctor",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-doctor",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same doctor, now dead: half of his face torn away showing skull and teeth, blood soaked white coat, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "rev-elder",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-elder",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same old man, now possessed: eyes rolled back pure white, grey skin, his body bent backwards at a wrong angle, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "rev-guard",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-guard",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same security guard, now a ghoul: eyes pitch black leaking black fluid down his cheeks, grey skin, bloody mouth, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "rev-techie",
+    "kind": "sprite",
+    "w": 768,
+    "h": 1344,
+    "seed": 7,
+    "init": "surv-techie",
+    "strength": 0.62,
+    "nomotion": true,
+    "prompt": "full body photo of the same young woman, now a faceless ghost: her face smooth and blank with no eyes no nose no mouth, pale grey skin, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
   }
 ]
