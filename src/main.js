@@ -622,6 +622,7 @@ async function boot() {
   manager.onProgress = (u, l, t) => { $('load-bar').style.width = (l / t * 100) + '%'; };
   await S.init();
   show('title');
+  if (params.get('daily') === '1' && !challenge) dailyStory(today());
   $('fade').style.opacity = 0;
   backgroundReady = prepareLobby();
   await backgroundReady;
