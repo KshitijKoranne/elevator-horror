@@ -110,8 +110,10 @@ async function startRun(b, s) {
   G = { run, b, s, stop: -1, floor: 50, phase: 'ride', t: 0, saved: 0, lost: 0, doctor: 0, from: 50, to: run.stops[0].floor, rideLen: 0, dead: false };
   setRide(50, run.stops[0].floor);
   $('hud-stage').textContent = `${BUILDINGS[b].city} · Stage ${s + 1}`;
-  $('hud-hint').style.opacity = 0.6;
+  $('hud-hint').textContent = S.mobile ? 'Let them in. Tap CLOSE to go down.' : 'Let them in. Press CLOSE or Space to go down.';
+  $('hud-hint').style.opacity = 0.85;
   updateHud();
+  S.warmGhosts();
   menuMusic(false);
   show(null); $('hud').style.opacity = 1;
   $('fade').style.opacity = 0;
@@ -154,7 +156,7 @@ async function arrive() {
     const h = (HEIGHT[m.rev] || HEIGHT[m.type] || 1.72) * (0.95 + r() * 0.1);
     // people-shaped monsters are real 3D bodies; ghosts and the swollen and crawling things stay photos
     const twin = m.type === 'double' && actors.filter(a => a.type === 'survivor').sort((a, b) => (b.delay - b.pos.z / b.speed) - (a.delay - a.pos.z / a.speed))[0];
-    const a = twin ? S.person(twin.role, { height: twin.height, avatar: twin.id, reveal: true })
+    const a = m.type === 'collector' ? S.collector() : twin ? S.person(twin.role, { height: twin.height, avatar: twin.id, reveal: true })
       : BODY[m.type] ? S.person(m.type === 'lurker' ? m.rev : m.type, { height: h, dead: BODY[m.type] === 2, reveal: BODY[m.type] === 1, ...QUIET[m.type] })
       : S.sprite(pickLook(m.type, r), { height: h, ghost: m.type === 'chudail' || m.type === 'nurse' ? 1 : 0 });
     a.type = m.type; a.rate = 0.8 + r() * 0.45;
@@ -181,7 +183,7 @@ function pickLook(type, r) {
 }
 const SCARE = { stillone: 'chudail', hollow: 'chudail', shade: 'vetal', backwalker: 'mimic', double: 'mimic' };
 const scareOf = m => SCARE[m.type] || (m.type !== 'lurker' ? m.type : ['saree', 'child', 'techie'].includes(m.rev) ? 'chudail' : 'mimic');
-const BASE = { lurker: 2.6, shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3, stillone: 1.6, backwalker: 1.15, shade: 1.0, hollow: 1.35, double: 0 };
+const BASE = { collector: 1.7, lurker: 2.6, shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3, stillone: 1.6, backwalker: 1.15, shade: 1.0, hollow: 1.35, double: 0 };
 function setupMonster(a, m, r) {
   a.m = m; a.state = 'stalk'; a.v = BASE[m.type] * m.speed; a.lunge = [0, 1]; a.pause = 0;
   if (m.type === 'bloater') a.lunge = [6, 4];
@@ -210,6 +212,14 @@ function zAt(a, t) {
 }
 
 function closeDoors() {
+  if (G?.phase === 'signal' && !G.answered) {
+    G.answered = true;
+    G.doctor++;
+    $('btn-close').disabled = true;
+    $('hud-hint').textContent = 'One free escape. She will turn back the next intruder.';
+    audio.play('ding', { rate: 1.45 });
+    return;
+  }
   if (!G || (G.phase !== 'open' && G.phase !== 'opening')) return;
   G.phase = 'closing';
   $('btn-close').disabled = true;
@@ -225,20 +235,36 @@ function depart() {
   clearActors();
   audio.loop('rain', 0.08);
   const next = G.run.stops[G.stop + 1];
-  if (next) setRide(G.floor, next.floor);
+  if (next && G.stop === 0 && !G.answered) {
+    G.phase = 'signal'; G.t = 0; danger = 0;
+    showFloor(0, false);
+    $('hud-hint').textContent = 'The Switchboard · Press CLOSE now for one free escape.';
+    $('hud-hint').style.opacity = 1;
+    $('btn-close').disabled = false;
+    audio.play('ghosthum', { vol: 0.6, rate: 0.75 });
+    audio.play('ding', { rate: 0.5 });
+  } else if (next) setRide(G.floor, next.floor);
   else { setRide(G.floor, 1); G.final = true; }
 }
 
 function caught(a) {
   if (G.doctor > 0) { // the doctor shoves it back out once
-    G.doctor--; a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.pos.z = -3.5; a.delay = 0.6;
+    G.doctor--;
+    // Push back the whole pack so another body cannot consume the save in the same frame.
+    for (const enemy of actors) if (enemy.type !== 'survivor') {
+      enemy.m.arrive = Math.max(enemy.m.arrive, G.t + 1.6);
+      enemy.startZ = Math.min(enemy.startZ, -3.5);
+      enemy.pos.z = Math.min(enemy.pos.z, -3.5);
+    }
+    G.protectedUntil = time + 1.5;
+    a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.pos.z = -3.5; a.delay = 0.6;
     audio.play('hit1', { vol: 1 }); audio.play('growl2', { vol: 0.8, pos: [0, -1] });
     flash = 0.35; shake = 0.4;
     return;
   }
   G.phase = 'dead'; G.t = 0; G.dead = true;
   a.state = 'kill';
-  S.loadScare(scareOf(a.m || { type: a.type })); scare = { t: 0, gore: save.gore }; $('hud').style.opacity = 0;
+  S.loadScare(scareOf(a.m || { type: a.type })); scare = { t: 0, gore: save.gore, collector: a.type === 'collector' }; $('hud').style.opacity = 0;
   audio.play('scream', { vol: 1 }); audio.play('sting1', { vol: 1 }); audio.play(save.gore ? 'splat' : 'hit1', { vol: 1, delay: 0.35 });
   flash = save.gore ? 1 : 0.5; shake = 1;
 }
@@ -287,6 +313,17 @@ function tickRun(dt) {
   G.t += dt;
   const B = G.run.building;
   if (G.phase === 'wait') return;
+  if (G.phase === 'signal') {
+    const strength = Math.max(0, Math.min(1, G.t * 2, (3.6 - G.t) * 2));
+    G.signal = strength * (G.answered ? 0.32 : 0.93);
+    liftLight = 1 - 0.88 * strength;
+    if (G.t >= 3.6) {
+      G.signal = 0;
+      $('hud-hint').style.opacity = 0;
+      setRide(G.floor, G.run.stops[G.stop + 1].floor);
+    }
+    return;
+  }
   if (G.phase === 'ride') {
     const k = Math.min(1, G.t / G.rideLen);
     showFloor(Math.round(G.from - (G.from - G.to) * k), true);
@@ -365,7 +402,20 @@ function tickSurvivor(a, dt, t) {
 
 function tickMonster(a, dt, t, dark) {
   const type = a.type, p = a.pos;
-  if (QUIET[type] || type === 'double') tickQuiet(a, dt, t, dark);
+  if (type === 'collector') {
+    const left = a.m.arrive - t;
+    // It advances only on the three tolls, then glides through the threshold.
+    const beat = left > 3.3 ? 0 : left > 2.3 ? 1 : left > 1.25 ? 2 : 3;
+    if (beat !== a.beat) {
+      a.beat = beat;
+      audio.play(beat ? 'ding' : 'thunder', { rate: 0.55 + beat * 0.17, vol: 0.65 });
+      lightning = 0.16;
+    }
+    p.z = Math.max(a.startZ, DOOR_Z - [12, 7, 4, Math.max(0, left * 1.8)][beat]);
+    p.x = Math.sin(time * 1.2) * Math.min(0.46, Math.max(0, left) * 0.16);
+    p.y = 0.09 + Math.sin(time * 2) * 0.065;
+    a.sway = 0.035 * Math.sin(time * 1.6);
+  } else if (QUIET[type] || type === 'double') tickQuiet(a, dt, t, dark);
   else if (type === 'vetal') {
     const left = a.m.arrive - t;
     a.sway = Math.sin(time * 0.7) * 0.25;
@@ -468,7 +518,7 @@ function atDoor(a, t, dt) {
         a.rammed = true; doorOpen = Math.min(1, doorOpen + 0.25); shake = 0.6; audio.play('hit1', { vol: 1 });
         a.m.arrive = t + 0.9; a.startZ = -1.6; p.z = -1.6; return;
       }
-      caught(a);
+      if (!(time < G.protectedUntil)) caught(a);
     } else { a.state = 'bang'; a.hold = true; }
   }
   if (a.state === 'bang') {
@@ -499,10 +549,10 @@ function frame(now) {
   step(dt); draw(dt);
 }
 function draw(dt) {
-  S.render(dt, { door: doorOpen, light: lightK, lightning, liftLight, look, shake, danger, flash, scare });
+  S.render(dt, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare });
 }
 // test hook: run the game forward
-window.__lfd = { audio, get G() { return G; }, get actors() { return actors; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
+window.__lfd = { audio, get G() { return G; }, get actors() { return actors; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
 function step(dt) {
   time += dt;
   if (G && G.phase !== 'done') tickRun(dt);

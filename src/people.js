@@ -92,7 +92,7 @@ async function loadClip(name, hipY) {
 }
 
 const JAW = new THREE.Quaternion(), AXIS = new THREE.Vector3(0, 0, 1);
-const shadowMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.8 });
+const shadowMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.98, side: THREE.DoubleSide });
 
 export function makePeople(scene, shadowTex) {
   const all = new Set();
@@ -309,8 +309,8 @@ export function makePeople(scene, shadowTex) {
       }
       if (this.layerNow !== layer) { this.layerNow = layer; this.body.traverse(o => o.layers.set(layer)); }
       this.shadow.position.set(g.position.x, this.pos.y + 0.005, g.position.z);
-      const sw = this.height * 0.32;
-      this.shadow.scale.set(sw, 1, sw * 0.7);
+      const sw = this.height * 0.52;
+      this.shadow.scale.set(sw, 1, sw * 1.12);
       this.shadow.layers.set(1);
     }
     dispose() {

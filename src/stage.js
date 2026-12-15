@@ -144,6 +144,11 @@ export function createStage(canvas) {
   sx.setTransform(1, 0, 0, 0.25, 0, 6); sx.fillStyle = gr; sx.fillRect(0, 0, 64, 64);
   const shadowTex = new THREE.CanvasTexture(sc);
   const sprites = new Set();
+  // A reflection confined to the metal between the jambs.
+  const reflection = new THREE.Mesh(quad, layerMat(null));
+  reflection.layers.set(2); reflection.renderOrder = 550; reflection.visible = false;
+  reflection.material.uniforms.clipMode.value = 1;
+  scene.add(reflection);
   const { Person, all: people } = makePeople(scene, shadowTex);
   let view = { w: 1, h: 1, cx: 0, cy: 0 };
 
@@ -313,6 +318,15 @@ export function createStage(canvas) {
     doorL.position.set(door.x0 + half / 2 - open - lx, door.cy - ly, 0);
     doorR.position.set(door.x0 + half * 1.5 + open - lx, door.cy - ly, 0);
     for (const m of [doorL, doorR]) { m.material.uniforms.clip.value.copy(lu.clip.value); m.material.uniforms.color.value.setRGB(lk, lk, lk); }
+    const ru = reflection.material.uniforms;
+    reflection.visible = !!(s.signal && ru.map.value && !s.door);
+    if (reflection.visible) {
+      ru.clip.value.copy(lu.clip.value);
+      reflection.position.set(door.cx - lx * 0.6, door.cy - ly * 0.6, 0);
+      reflection.scale.set(door.h * 0.68, door.h * 1.02, 1);
+      ru.opacity.value = s.signal;
+      ru.color.value.setRGB(0.62, 0.71, 0.74);
+    }
     const vpyWorld = vp.y;
     cor.position.set(door.cx - lx * 0.25, vpyWorld - cor.scale.y * (0.5 - cor.userData.vpy) - ly * 0.25, 0);
     cor.visible = s.door > 0.01;
@@ -344,6 +358,7 @@ export function createStage(canvas) {
       const ar = img ? img.width / img.height : 16 / 9;
       const sw = Math.max(view.w, view.h * ar) * z;
       scare.scale.set(sw, sw / ar, 1);
+      if (s.scare.collector) scare.position.y -= sw / ar * 0.347;
       scare.material.uniforms.opacity.value = Math.min(1, k * 8);
       // blood hits the screen a moment later, then runs
       const bu = blood.material.uniforms;
@@ -358,7 +373,7 @@ export function createStage(canvas) {
   }
 
   async function loadScare(type) {
-    const id = pickId('jump-' + type, ['jump-shambler', 'jump-chudail', ...index.files.filter(n => n.startsWith('jump-'))]);
+    const id = type === 'collector' ? 'collector' : pickId('jump-' + type, ['jump-shambler', 'jump-chudail', ...index.files.filter(n => n.startsWith('jump-'))]);
     if (id) scare.material.uniforms.map.value = await plate(id);
     if (has('blood') && !blood.material.uniforms.map.value) blood.material.uniforms.map.value = await plate('blood');
   }
@@ -366,6 +381,19 @@ export function createStage(canvas) {
   const stage = {
     time: 0, quality: mobile ? 'low' : 'high', mobile, renderer, camera, scene,
     async init() { index = await fetch(ART + 'index.json').then(r => r.json()).catch(() => ({ files: [] })); },
+    warmGhosts() {
+      plate('switchboard').then(t => { reflection.material.uniforms.map.value = t; }).catch(() => {});
+      plate('collector').catch(() => {});
+    },
+    collector() {
+      const a = new Sprite(null, { height: 2.18 });
+      a.flip = false;
+      plate('collector').then(tex => {
+        a.s = { frames: 1, cols: 1, fps: 1, w: 2, h: 3 };
+        a.u.map.value = tex;
+      }).catch(() => {});
+      return a;
+    },
     setBuilding, setCorridor, render, resize, setQuality, loadScare, has, preload: sheet,
     person(role, opt = {}) { return new Person(role, { ...opt, building: stage.building }); },
     sprite(type, opt) {

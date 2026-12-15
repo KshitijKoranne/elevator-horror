@@ -113,5 +113,11 @@ export function makeRun(bIndex, stage) {
     const dark = (stage >= 3 && r() < 0.35) || types.includes('nurse') && monsters.some(m => m.type === 'nurse') || monsters.some(m => m.type === 'chudail');
     stops.push({ floor, survivors, monsters, dark });
   });
+  // An apparition on the second Mumbai landing. Preserve the generated rescue window.
+  if (bIndex === 0) {
+    const stop = stops[1];
+    stop.monsters = [{ type: 'collector', arrive: Math.max(4.6, stop.monsters[0].arrive), speed: 1 }];
+    stop.dark = false;
+  }
   return { building: b, bIndex, stage, stops, final: stage === 4 };
 }
