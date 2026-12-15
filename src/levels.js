@@ -37,6 +37,12 @@ export const BUILDINGS = [
   },
 ];
 
+export const STAGE_LINES = [
+  ['The second night. The rain is worse and the power is gone below floor 20.', 'Three nights now. You have stopped counting the screams.', 'Someone has been knocking on the lift doors between floors.', 'Last night at Sagar Darshan. After this, the building is theirs.'],
+  ['The ward lights are failing faster tonight.', 'You found a nurse\'s cap in the lift this morning. You did not leave it there.', 'Floor 31 smells of formalin and something worse.', 'The old wing ends tonight, one way or another.'],
+  ['The badge readers are still beeping. Nobody is swiping in.', 'Something is hanging in the lobbies now. It was not there yesterday.', 'You heard your own voice calling from floor 40.', 'Tower B. Final shift. Bring them down.'],
+];
+
 export const MONSTER_INFO = {
   shambler: 'Shambler', runner: 'Runner', chudail: 'Chudail', nurse: 'Pale Nurse',
   bloater: 'Bloater', crawler: 'Ceiling Crawler', vetal: 'Vetal', mimic: 'Mimic',

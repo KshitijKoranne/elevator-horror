@@ -1,9 +1,10 @@
 // Sound: one WebAudio graph. Loops for the motor, rain and drone,
 // one-shots placed in 3D so a monster down the corridor sounds far away.
 const NAMES = ['bang', 'breath', 'cackle', 'creak', 'ding', 'door', 'drone', 'fcreak', 'ghost1', 'ghost2', 'ghosthum', 'growl1', 'growl2',
-  'hit1', 'hit2', 'hum', 'hurt', 'moan', 'motor', 'music', 'rain', 'scream', 'screech', 'splat', 'squish', 'step', 'sting1', 'sting2', 'thunder'];
+  'hit1', 'hit2', 'hum', 'hurt', 'moan', 'motor', 'music', 'rain', 'scream', 'screech', 'splat', 'squish', 'step', 'sting1', 'sting2', 'thunder',
+  'v-m1', 'v-m2', 'v-m3', 'v-f1', 'v-f2', 'v-f3', 'v-c1', 'v-c2', 'v-tm', 'v-tf', 'v-mimic'];
 
-let ctx, master, buf = {}, loops = {};
+let ctx, master, buf = {}, loops = {}, story;
 
 export const audio = {
   vol: 0.8,
@@ -50,6 +51,14 @@ export const audio = {
     l.g.gain.setTargetAtTime(vol, ctx.currentTime, 0.25);
     l.s.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.3);
   },
+  // story narration: loaded when needed, one at a time
+  async narrate(name) {
+    this.hush();
+    await this.init();
+    try { buf[name] ||= await ctx.decodeAudioData(await (await fetch(`/snd/${name}.mp3`)).arrayBuffer()); } catch { return; }
+    this.hush(); story = this.play(name, { vol: 0.9 });
+  },
+  hush() { try { story?.stop(); } catch { /* already stopped */ } story = null; },
   stopLoops() { for (const k in loops) loops[k].g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); },
 };
 

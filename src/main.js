@@ -1,6 +1,6 @@
 import './style.css';
 import { createStage, manager, DOOR_Z, FAR_Z } from './stage.js';
-import { BUILDINGS, TOTAL_SURVIVORS, makeRun, rng } from './levels.js';
+import { BUILDINGS, STAGE_LINES, TOTAL_SURVIVORS, makeRun, rng } from './levels.js';
 import { audio } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -17,7 +17,7 @@ S.setQuality(save.quality); audio.vol = save.vol;
 const screens = ['title', 'select', 'story', 'result', 'settings', 'loading'];
 function show(name) { for (const s of screens) $('screen-' + s).hidden = s !== name; $('hud').hidden = name !== null; }
 let backTo = 'title';
-document.querySelectorAll('.back').forEach(b => b.onclick = () => { click(); show(b.closest('#screen-settings') ? backTo : 'title'); });
+document.querySelectorAll('.back').forEach(b => b.onclick = () => { click(); audio.hush(); show(b.closest('#screen-settings') ? backTo : 'title'); });
 
 function click() { audio.init().then(() => audio.play('hit2', { vol: 0.25, rate: 1.4 })); menuMusic(true); }
 function menuMusic(on) { audio.loop('music', on ? 0.5 : 0); audio.loop('drone', on ? 0.18 : 0.32); }
@@ -56,13 +56,9 @@ function openStory(b, s) {
   const paras = s === 0 ? B.story : [STAGE_LINES[b][s - 1], B.story[B.story.length - 1]];
   $('story-text').innerHTML = paras.map(p => `<p>${p}</p>`).join('');
   show('story');
+  audio.narrate(`story-${b}-${s}`);
 }
-const STAGE_LINES = [
-  ['The second night. The rain is worse and the power is gone below floor 20.', 'Three nights now. You have stopped counting the screams.', 'Someone has been knocking on the lift doors between floors.', 'Last night at Sagar Darshan. After this, the building is theirs.'],
-  ['The ward lights are failing faster tonight.', 'You found a nurse\'s cap in the lift this morning. You did not leave it there.', 'Floor 31 smells of formalin and something worse.', 'The old wing ends tonight, one way or another.'],
-  ['The badge readers are still beeping. Nobody is swiping in.', 'Something is hanging in the lobbies now. It was not there yesterday.', 'You heard your own voice calling from floor 40.', 'Tower B. Final shift. Bring them down.'],
-];
-$('btn-go').onclick = () => { click(); startRun(pick.b, pick.s); };
+$('btn-go').onclick = () => { click(); audio.hush(); startRun(pick.b, pick.s); };
 
 // friend's score in the link: ?r=building-stage-saved
 const shared = new URLSearchParams(location.search).get('r');
@@ -84,6 +80,13 @@ let look = { x: 0, y: 0, tx: 0, ty: 0 };
 let time = 0;
 
 const SURV = { adult: ['surv-man', 'surv-saree', 'surv-guard', 'surv-techie'], child: ['surv-child'], elder: ['surv-elder'], doctor: ['surv-doctor'] };
+const VOICE = { 'surv-man': 'm', 'surv-guard': 'm', 'surv-elder': 'm', 'surv-doctor': 'm', 'surv-saree': 'f', 'surv-techie': 'f', 'surv-child': 'c' };
+function shout(a, thanks) {
+  if (G.voiceT > time) return;
+  const g = VOICE[a.sid] || 'm', n = thanks ? (g === 'f' || g === 'c' ? 'v-tf' : 'v-tm') : `v-${g}${1 + Math.floor(Math.random() * (g === 'c' ? 2 : 3))}`;
+  G.voiceT = time + 1.4;
+  audio.play(n, { vol: thanks ? 0.6 : 0.85, pos: thanks ? undefined : [a.pos.x, a.pos.z], rate: g === 'c' && thanks ? 1.2 : a.sid === 'surv-elder' ? 0.88 : 0.95 + Math.random() * 0.1 });
+}
 const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7 };
 const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.4, mimic: 1.3 };
 
@@ -125,7 +128,8 @@ async function arrive() {
   const r = rng(st.floor * 131 + G.b * 7 + G.s);
   for (const sv of st.survivors) {
     const list = SURV[sv.kind] || SURV.adult;
-    const a = S.sprite(list[Math.floor(r() * list.length)], { height: HEIGHT[sv.kind] || 1.7 });
+    const sid = list[Math.floor(r() * list.length)];
+    const a = S.sprite(sid, { height: HEIGHT[sv.kind] || 1.7 }); a.sid = sid;
     a.type = 'survivor'; a.kind = sv.kind; a.speed = { child: 2.8, elder: 2.4 }[sv.kind] || 3;
     a.delay = sv.delay; a.state = 'wait';
     a.pos.set(sv.x * 0.6, 0, Math.max(sv.z, FAR_Z));
@@ -216,7 +220,7 @@ function endRun() {
     save.unlocked = lvl + 1;
     unlock = s === 4 ? `${BUILDINGS[b + 1].name} is now open.` : `Stage ${s + 2} is now open.`;
   }
-  if (win && lvl === 14) unlock = 'The last lift is down. Your shift is over. For tonight.';
+  if (win && lvl === 14) { unlock = 'The last lift is down. Your shift is over. For tonight.'; audio.narrate('story-end'); }
   store();
   const B = BUILDINGS[b];
   $('res-kicker').textContent = `${B.city} · Stage ${s + 1}`;
@@ -307,7 +311,7 @@ function tickSurvivor(a, dt, t) {
     a.hold = true; a.gait = 0;
     if (t > a.delay) {
       a.state = 'run'; a.hold = false; a.rate = a.speed / 3; a.gait = a.speed * 0.75;
-      audio.play(Math.random() < 0.5 ? 'hurt' : 'step', { vol: 0.35, rate: 0.8 + Math.random() * 0.3, pos: [a.pos.x, a.pos.z] });
+      if (Math.random() < 0.6) shout(a); else audio.play('hurt', { vol: 0.35, rate: 0.8 + Math.random() * 0.3, pos: [a.pos.x, a.pos.z] });
     }
     return;
   }
@@ -317,6 +321,7 @@ function tickSurvivor(a, dt, t) {
     if (walk(a, 0, DOOR_Z, a.speed, dt)) {
       if (doorOpen > 0.38) {
         a.inside = true; G.saved++; updateHud();
+        if (Math.random() < 0.35) shout(a, true);
         if (a.kind === 'doctor') G.doctor++;
       } else { a.state = 'stuck'; a.hold = true; a.gait = 0; }
     }
@@ -347,8 +352,8 @@ function tickMonster(a, dt, t, dark) {
     if (p.z > a.startZ + 0.05) {
       if (!a.moving) {
         a.moving = true; a.hold = false; a.gait = GAIT[type];
-        const snd = { shambler: 'moan', runner: 'screech', bloater: 'growl1', crawler: 'screech', mimic: 'step' }[type];
-        audio.play(snd, { vol: type === 'runner' ? 0.9 : 0.7, pos: [p.x, p.z], rate: type === 'crawler' ? 1.4 : 0.85 + Math.random() * 0.3 });
+        const snd = { shambler: 'moan', runner: 'screech', bloater: 'growl1', crawler: 'screech', mimic: 'v-mimic' }[type];
+        audio.play(snd, { vol: type === 'runner' ? 0.9 : 0.7, pos: [p.x, p.z], rate: type === 'crawler' ? 1.4 : type === 'mimic' ? 0.92 : 0.85 + Math.random() * 0.3 });
       }
     }
     if (type === 'shambler' && Math.random() < dt * 0.25) audio.play('moan', { vol: 0.4, pos: [p.x, p.z], rate: 0.7 + Math.random() * 0.4 });
