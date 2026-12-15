@@ -207,15 +207,15 @@ export function makePeople(scene, shadowTex) {
       }
       this.lx = px; this.lz = pz;
       if (this.revealed && !this.dead) { this.setDead(); }
-      g.visible = this.visible && this.loaded && this.enter < 1;
+      g.visible = !!(this.visible && this.loaded) && this.enter < 1; // undefined would still draw
       this.shadow.visible = g.visible && !this.noShadow && this.enter === 0;
       if (!this.loaded) return;
       // cross-fade to the walk that fits the speed
-      const want = this.pick();
+      const want = this.pick(), snap = !this.cur; // first frame: no blend from the stiff rest pose
       if (want !== this.cur) { this.cur = want; this.fade = 0; }
       for (const [n, a] of Object.entries(this.actions)) {
         const target = n === want ? 1 : 0;
-        a.weight += (target - a.weight) * Math.min(1, dt * 6);
+        a.weight = snap ? target : a.weight + (target - a.weight) * Math.min(1, dt * 6);
         a.setEffectiveWeight(a.weight);
         if (n === want && a.speed0 > 0) a.timeScale = THREE.MathUtils.clamp(this.speedNow / a.speed0, 0.4, 2.2);
         else if (n === 'idle_neutral_01') a.timeScale = this.dead ? 0.6 : 1;

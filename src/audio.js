@@ -17,7 +17,7 @@ export const audio = {
     ctx.resume();
     master = ctx.createGain(); master.gain.value = this.vol;
     // a little room reverb on everything
-    const conv = ctx.createConvolver(); conv.buffer = impulse(1.6);
+    const conv = ctx.createConvolver(); conv.buffer = impulse(1.6, ctx.sampleRate); // must match the device rate (48 kHz on most Macs and phones)
     const wet = ctx.createGain(); wet.gain.value = 0.22;
     master.connect(ctx.destination); master.connect(conv); conv.connect(wet); wet.connect(ctx.destination);
     await Promise.all(NAMES.map(async n => {
@@ -79,8 +79,8 @@ function silence() {
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
 
-function impulse(sec) {
-  const n = 44100 * sec, b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: 44100 });
+function impulse(sec, rate) {
+  const n = Math.round(rate * sec), b = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: rate });
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
   return b;
 }
