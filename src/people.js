@@ -80,8 +80,9 @@ async function loadClip(name, hipY) {
   if (root) {
     const v = root.values, n = v.length / 3, k = hipY / base.y0;
     const x0 = v[0], z0 = v[2], dx = v[v.length - 3] - x0, dz = v[v.length - 1] - z0;
+    const times = root.times, span = times[n - 1] - times[0];
     for (let i = 0; i < n; i++) {
-      const s = n > 1 ? i / (n - 1) : 0;
+      const s = span > 0 ? (times[i] - times[0]) / span : 0;
       v[i * 3] = (v[i * 3] - x0 - dx * s) * k;
       v[i * 3 + 1] *= k;
       v[i * 3 + 2] = (v[i * 3 + 2] - z0 - dz * s) * k;
@@ -148,6 +149,7 @@ export function makePeople(scene, shadowTex) {
           if (o.name === 'Bip01_MJaw') { this.jawBone = o; this.jawRest = o.quaternion.clone(); }
           if (o.name === 'Bip01_Head') this.head = o;
           if (o.name === 'Bip01_Neck') this.neck = o;
+          if (o.name === 'Bip01_Spine2' || (o.name === 'Bip01_Spine1' && !this.chest)) this.chest = o;
         }
       });
       // match the game's height for this person
@@ -174,6 +176,10 @@ export function makePeople(scene, shadowTex) {
         a.time = Math.random() * c.duration;
         this.actions[n] = a;
       }));
+      this.actionList = Object.entries(this.actions);
+      this.poseBones = [this.neck, this.head, this.chest].filter(Boolean);
+      this.bent = this.poseBones.map(b => b.quaternion.clone());
+      this.jerkX = this.jerkZ = this.lookLead = 0;
       // show nobody half-painted: wait for the pictures, and the dead ones if this one will turn
       const waits = this.mats.flatMap(m => [m.map, m.normalMap].filter(Boolean).map(t => t.ready));
       if (this.dead || opt.reveal) for (const m of this.mats) if (m.userData.c && /head|body/.test(m.userData.part)) waits.push(tex(m.userData.c.replace(/_c$/, '_z') + sfx).ready);
@@ -207,10 +213,12 @@ export function makePeople(scene, shadowTex) {
       // place: walking into the lift they come forward and step to one side
       const e = this.enter;
       const px = this.pos.x + this.side * e * 0.65, pz = this.pos.z + e * 1.1;
-      // how fast the game really moved this person
+      // Measured travel drives the feet. Smoothed speed chooses the gait.
+      let strideSpeed = this.speedNow;
       if (this.lx != null && dt > 0) {
         const v = Math.hypot(px - this.lx, pz - this.lz) / dt;
-        this.speedNow += (Math.min(v, 9) - this.speedNow) * Math.min(1, dt * 8);
+        strideSpeed = Math.min(v, 9);
+        this.speedNow += (strideSpeed - this.speedNow) * Math.min(1, dt * 8);
         if (v > 0.05) this.yawT = Math.atan2(px - this.lx, pz - this.lz);
       }
       this.lx = px; this.lz = pz;
@@ -222,32 +230,77 @@ export function makePeople(scene, shadowTex) {
       if (!this.loaded) return;
       // cross-fade to the walk that fits the speed
       const want = this.pick(), snap = !this.cur, back = this.back && !this.revealed; // first frame: no blend from the stiff rest pose
-      if (want !== this.cur) { this.cur = want; this.fade = 0; }
-      for (const [n, a] of Object.entries(this.actions)) {
-        const target = n === want ? 1 : 0;
-        a.weight = snap ? target : a.weight + (target - a.weight) * Math.min(1, dt * 6);
-        a.setEffectiveWeight(a.weight);
-        if (n === want && a.speed0 > 0) a.timeScale = THREE.MathUtils.clamp(this.speedNow / a.speed0, 0.4, 2.2) * (back ? -1 : 1);
-        else if (n === 'idle_neutral_01') a.timeScale = this.dead ? 0.6 : 1;
+      const idle = 'idle_neutral_01';
+      const limping = this.role === 'shambler' || this.role === 'shambler-kolkata';
+      if (want !== this.cur) {
+        const from = this.actions[this.cur], to = this.actions[want];
+        const period = from?.getClip().duration;
+        // Carry the stride phase through walk/run transitions.
+        if (period && to && this.cur !== idle && want !== idle) to.time = from.time / period * to.getClip().duration;
+        this.cur = want; this.fade = 0;
       }
-      // the clips do not move every bone, so put back what we bent last frame
-      if (this.bent) { this.neck.quaternion.copy(this.bent[0]); this.head.quaternion.copy(this.bent[1]); }
-      if (!this.frozen || snap) this.mixer.update(dt); // frozen: not even breathing
-      if (this.neck && this.head) this.bent = [this.neck.quaternion.clone(), this.head.quaternion.clone()];
+      let lurch = 0;
+      for (const [n, a] of this.actionList) {
+        const target = n === want ? 1 : 0;
+        if (!target && !a.weight) continue;
+        const w = snap ? target : a.weight + (target - a.weight) * Math.min(1, dt * 6);
+        a.setEffectiveWeight(w < 0.0001 ? 0 : w);
+        if (n === idle) a.timeScale = this.dead ? 0.6 : 1;
+        else if (a.speed0 > 0) {
+          a.timeScale = Math.min(2.2, strideSpeed / a.speed0) * (back ? -1 : 1);
+          if (limping) lurch += a.weight * Math.sin(2 * Math.PI * a.time / (a.getClip().duration || 1));
+        }
+      }
+      // Restore the clean animation pose before applying additive bends.
+      const bones = this.poseBones;
+      for (let i = 0; i < bones.length; i++) bones[i].quaternion.copy(this.bent[i]);
+      if (!this.frozen || snap) {
+        this.mixer.update(dt);
+        for (let i = 0; i < bones.length; i++) this.bent[i].copy(bones[i].quaternion);
+      }
       // the true face: the jaw drops far too wide, the head jerks
       this.jaw += ((this.revealed ? 1 : 0) - this.jaw) * Math.min(1, dt * 5);
       if (this.jawBone && this.jaw > 0.01) {
         this.jawBone.quaternion.copy(this.jawRest).multiply(JAW.setFromAxisAngle(AXIS, this.jaw));
         this.jawBone.scale.setScalar(1 + this.jaw * 0.25);
       }
+      // Distinct silhouettes above the hips keep the captured foot contacts intact.
+      if (!this.frozen && limping) {
+        const slump = this.side * (0.16 + 0.075 * lurch);
+        this.chest?.rotateY(slump);
+        this.neck?.rotateY(-slump * 0.55);
+        this.head?.rotateZ(0.19 - 0.085 * lurch);
+      } else if (!this.frozen && this.role === 'runner') {
+        const lean = 0.21 * Math.min(1, this.speedNow / 2.5);
+        this.chest?.rotateZ(lean);
+        this.neck?.rotateZ(-lean * 1.15);
+      } else if (this.role === 'mimic' && this.revealed) {
+        const kink = this.side * this.jaw * 0.36;
+        this.neck?.rotateY(kink);
+        this.head?.rotateY(-kink * 1.55);
+      }
       if (this.tilt && this.head) this.head.rotateY(this.tilt); // head a little too far to one side
       if (this.neck && this.turn > 0.01) this.neck.rotateX(this.turn * Math.PI); // the head turns round on its own
-      if (this.head && this.twitch && Math.random() < 0.2 * this.twitch) this.head.rotateX((Math.random() - 0.5) * 0.9 * this.twitch);
-      if (this.head && this.twitch && Math.random() < 0.2 * this.twitch) this.head.rotateZ((Math.random() - 0.5) * 0.7 * this.twitch);
+      if (this.head && this.twitch > 0) {
+        // Sharp impulses with a brief recoil, consistent across refresh rates.
+        const p = 1 - Math.pow(Math.max(0, 1 - 0.2 * this.twitch), dt * 60);
+        const decay = Math.exp(-32 * dt);
+        this.jerkX = Math.random() < p ? (Math.random() - 0.5) * 0.9 : this.jerkX * decay;
+        this.jerkZ = Math.random() < p ? (Math.random() - 0.5) * 0.7 : this.jerkZ * decay;
+        this.head.rotateX(this.jerkX * this.twitch);
+        this.head.rotateZ(this.jerkZ * this.twitch);
+      } else this.jerkX = this.jerkZ = 0;
       g.position.set(px, this.pos.y, pz);
       const yaw = (this.hold || this.speedNow < 0.15 ? 0 : (this.yawT ?? 0)) + (this.back ? Math.PI : 0);
-      this.yaw += (yaw - this.yaw) * Math.min(1, dt * 6);
+      const dy = yaw - this.yaw, lead = Math.sin(dy);
+      this.yaw += Math.atan2(lead, Math.cos(dy)) * Math.min(1, dt * 6);
       g.rotation.y = this.yaw + this.sway;
+      // Eyes and head anticipate a turn while the shoulders catch up.
+      if (this.neck && !this.frozen && !this.back && !this.turn && !this.revealed) {
+        const look = want === idle ? 0 : lead * (this.role === 'runner' ? 0.31 : 0.19);
+        this.lookLead += (look - this.lookLead) * Math.min(1, dt * 14);
+        this.neck.rotateX(this.lookLead);
+      } else this.lookLead = 0;
       const layer = this.layer;
       for (const mat of this.mats) {
         mat.emissive.setRGB(this.glow * 0.12, 0, 0);
