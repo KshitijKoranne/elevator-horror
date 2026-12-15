@@ -6,7 +6,7 @@ export const BUILDINGS = [
     blurb: 'A tired housing tower in the middle of a monsoon. Power cuts, wet floors and neighbours who did not get out.',
     doorTime: 1.0, speed: 0.85, rideSec: 1.0,
     monsters: [['shambler', 'lurker'], ['shambler', 'runner', 'lurker'], ['shambler', 'runner', 'chudail', 'lurker'], ['runner', 'chudail', 'shambler', 'lurker'], ['shambler', 'runner', 'chudail', 'lurker']],
-    lurk: ['saree', 'man', 'child'], reveal: 2.1,
+    lurk: ['saree', 'man', 'child'], reveal: [4.5, 0.7],
     story: [
       'Mumbai. 11:52 at night. The rain has not stopped for three days.',
       'You are Raghav, night liftman at Sagar Darshan, fifty floors of damp concrete and old families. At midnight the grid went down and the generator kicked in. Then the screaming started on the upper floors.',
@@ -19,7 +19,7 @@ export const BUILDINGS = [
     blurb: 'A government hospital wing that should have been shut years ago. The night staff never left.',
     doorTime: 1.1, speed: 1.05, rideSec: 1.05,
     monsters: [['shambler', 'runner', 'lurker'], ['nurse', 'shambler', 'lurker'], ['bloater', 'runner', 'nurse', 'lurker'], ['crawler', 'shambler', 'bloater', 'lurker'], ['nurse', 'crawler', 'bloater', 'runner', 'lurker']],
-    lurk: ['doctor', 'elder', 'guard'], reveal: 1.9,
+    lurk: ['doctor', 'guard', 'child'], reveal: [4, 0.55],
     story: [
       'Kolkata. 2:10 in the morning. The old wing of Hooghly General is fifty floors of peeling green paint and broken lights.',
       'Someone called you here to fix the service lift. You fixed it. Now you are the only way out for the patients and staff still upstairs.',
@@ -31,7 +31,7 @@ export const BUILDINGS = [
     blurb: 'Glass, steel and a night shift that went very wrong. Fast, quiet and clever things in the corridors.',
     doorTime: 1.15, speed: 1.3, rideSec: 1.1,
     monsters: [['runner', 'crawler', 'lurker'], ['vetal', 'runner', 'lurker'], ['mimic', 'runner', 'vetal', 'lurker'], ['crawler', 'mimic', 'nurse', 'lurker'], ['vetal', 'mimic', 'crawler', 'runner', 'chudail', 'lurker']],
-    lurk: ['techie', 'guard', 'man'], reveal: 1.7,
+    lurk: ['techie', 'guard', 'man'], reveal: [3.5, 0.4],
     story: [
       'Gurugram. 3:33 in the morning. Tower B of Cyber Spire is still lit, floor after floor, but nobody is answering their phone.',
       'You run the express lift for the night shift. Tonight the night shift is running from something.',
