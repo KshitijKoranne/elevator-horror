@@ -51,6 +51,122 @@ function layerMat(map) {
     },
   });
 }
+// Integrated motor velocity. Short acceleration and braking ramps, constant cruise.
+// Absolute progress keeps reversals, skipped frames and game timing in sync.
+function doorTravel(t) {
+  if (t <= 0.01) return 0;
+  if (t >= 1) return 1;
+  const ramp = 0.135, d = Math.min(t, 1 - t), u = d / ramp;
+  const run = d < ramp ? d * u * u * (1 - 0.5 * u) : d - 0.5 * ramp;
+  const p = run / (1 - ramp);
+  return t < 0.5 ? p : 1 - p;
+}
+
+// Crop these axis-aligned plates before rasterization, keeping the original photo scale.
+const OPENING_VS = `
+uniform vec4 uvRect, clip;
+#ifdef DOOR_PANEL
+uniform vec4 aperture;
+#endif
+varying vec2 vUv, vW;
+void main(){
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vec2 q = w.xy;
+  #ifdef DOOR_PANEL
+    // Half a screen pixel of coverage at each moving edge, stopping at the centre.
+    float side = sign(modelMatrix[3].x - aperture.x);
+    q.x -= side * (0.5 - side * position.x) * min(aperture.y, 0.5 * aperture.z);
+  #endif
+  vW = clamp(q, clip.xy, clip.zw);
+  vec2 size = vec2(modelMatrix[0].x, modelMatrix[1].y);
+  vUv = mix(uvRect.xy, uvRect.zw, uv + (vW - w.xy) / size);
+  w.xy = vW;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+// Aperture carries the world-space centre, half width, pixel footprint and seal release.
+// Sight carries the horizontal vanishing-point offset and inverse eye height above the sill.
+const ENTRANCE_FS = `
+uniform sampler2D map;
+uniform vec4 clip, uvRect, aperture;
+uniform vec2 sight;
+uniform vec3 color, spillL, spillR;
+varying vec2 vUv, vW;
+float band(float d, float width){ return 1.0 - smoothstep(0.0, width, d); }
+vec3 incident(float x){
+  return mix(spillL, spillR, clamp(0.5 + x / (clip.z - clip.x), 0.0, 1.0));
+}
+void main(){
+  float x = vW.x - aperture.x;
+  float edge = abs(x) - aperture.y;
+  float jamb = min(vW.x - clip.x, clip.z - vW.x);
+  float sill = vW.y - clip.y;
+  float head = clip.w - vW.y;
+  #ifdef DOOR_PANEL
+    vec4 c = texture2D(map, clamp(vUv, uvRect.xy, uvRect.zw));
+    vec3 rgb = c.rgb * color;
+    if (aperture.y > 0.0) {
+      float d = max(0.0, edge);
+      float px = aperture.z;
+      // A dark meeting seal, a rolled steel lip and a broader grazing reflection.
+      float lip = band(abs(d - 3.4), max(1.75, px)) * min(1.0, 1.75 / px);
+      float seal = 1.0 - 0.54 * band(d, 2.7);
+      float pocket = 1.0 - 0.40 * band(jamb, 23.0) - 0.31 * band(head, 34.0) - 0.36 * band(sill, 13.0);
+      vec3 reflected = incident(x) * (0.155 * lip + 0.026 * band(d, 24.0));
+      reflected *= vec3(0.67) + 0.65 * c.rgb;
+      vec3 metal = (rgb * seal + reflected + color * (0.004 * lip)) * pocket;
+      rgb = mix(rgb, metal, aperture.w);
+      // Integrate the slit across one pixel, including the first fraction of an opening.
+      float uncovered = clamp(min(2.0 * aperture.y, 0.5 * px - edge) / px, 0.0, 1.0);
+      c.a *= 1.0 - uncovered;
+    }
+    gl_FragColor = vec4(rgb, c.a);
+  #else
+    if (jamb > 0.0 && sill > 0.0 && head > 0.0) {
+      // The recessed opening shades everything behind the doors in the same pass.
+      if (edge >= 0.0 || (edge < -10.0 && head > 28.0 && sill > 148.0)) discard;
+      float shade = 0.21 * band(-edge, 10.0) + 0.22 * band(head, 28.0) + 0.35 * band(sill, 10.0);
+      if (sill < 148.0) {
+        float z = sill * sight.y;
+        float projected = abs(x - sight.x * z) - aperture.y * (1.0 - z);
+        float penumbra = 3.0 + 0.23 * sill;
+        shade += 0.24 * band(sill, 148.0) * smoothstep(-penumbra, penumbra, projected);
+      }
+      if (shade < 0.002) discard;
+      gl_FragColor = vec4(0.0, 0.0, 0.0, min(0.62, shade) * aperture.w);
+      return;
+    }
+    vec4 c = texture2D(map, vUv);
+    vec3 rgb = c.rgb * color;
+    if (aperture.y > 0.0) {
+      if (sill <= 0.0) {
+        // Project the opening towards the observer. The two softened edges cancel
+        // at closure and spread independently as the light crosses the floor.
+        float run = -sill;
+        float z = run * sight.y;
+        float projected = x + sight.x * z;
+        float reach = aperture.y * (1.0 + z);
+        float penumbra = 3.0 + 0.34 * run;
+        float visible = smoothstep(-penumbra, penumbra, projected + reach)
+                      - smoothstep(-penumbra, penumbra, projected - reach);
+        float decay = 1.0 / (1.0 + 0.009 * run);
+        float rail = 0.085 * band(abs(run - 3.5), 2.1) + 0.022 * band(run, 22.0);
+        float contact = (1.0 - visible) * band(run, 25.0) * smoothstep(-4.0, 12.0, jamb);
+        rgb *= 1.0 - 0.14 * contact * aperture.w;
+        rgb += incident(projected / (1.0 + z)) * visible * decay * decay
+             * (vec3(0.038 + rail) + c.rgb * 0.56);
+      } else if (min(jamb, head) > -52.0) {
+        // Reflected light on the stationary frame becomes strongest as the leaves clear it.
+        float depth = max(0.0, -min(jamb, head));
+        float grazing = 1.0 / (1.0 + 0.024 * max(0.0, edge));
+        float weight = aperture.w * grazing * grazing * band(depth, 52.0);
+        rgb += incident(x) * weight * (vec3(0.026 + 0.068 * band(depth, 6.0)) + 0.43 * c.rgb);
+      }
+    }
+    gl_FragColor = vec4(rgb, c.a);
+  #endif
+  #include <colorspace_fragment>
+}`;
 const quad = new THREE.PlaneGeometry(1, 1);
 const footQuad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 
@@ -68,7 +184,8 @@ const FX = {
       vec2 c = vUv - 0.5; float d = dot(c, c);
       vec2 off = c * (aberration + danger * 0.006) * (1.0 + d * 4.0);
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
-      col = mix(col, col * vec3(1.6, 0.35, 0.3), danger * 0.3 * (0.6 + 0.4 * sin(time * 9.0)));
+      // Restrict the pulse to peripheral vision so the centre keeps its original colour.
+      col *= 1.0 - danger * smoothstep(0.04, 0.36, d) * (0.41 + 0.12 * sin(time * 7.0));
       col += (hash(vUv * 1000.0) - 0.5) * grain;
       col *= 1.0 - smoothstep(0.15, 0.8, d * vignette * (1.0 + danger * 0.5));
       col = mix(col, vec3(0.5, 0.0, 0.0), flash);
@@ -132,8 +249,21 @@ export function createStage(canvas) {
   scene.add(cor, doorL, doorR, lift, scare, blood);
   for (const m of [doorL, doorR, lift]) m.layers.set(2);
   for (const m of [scare, blood]) m.layers.set(4);
-  for (const m of [doorL, doorR]) m.material.uniforms.clipMode.value = 1;
-  lift.material.uniforms.clipMode.value = 2;
+  const probeL = new THREE.Color(0, 0, 0), probeR = new THREE.Color(0, 0, 0);
+  const entrance = {
+    aperture: { value: new THREE.Vector4() }, sight: { value: new THREE.Vector2() },
+    spillL: { value: new THREE.Color(0, 0, 0) }, spillR: { value: new THREE.Color(0, 0, 0) },
+  };
+  // These four plates always face the camera. Keep the existing draw order and passes.
+  for (const m of [cor, doorL, doorR, lift]) {
+    const mat = m.material;
+    mat.side = THREE.FrontSide;
+    if (m !== lift) mat.vertexShader = OPENING_VS;
+    if (m === cor) continue;
+    Object.assign(mat.uniforms, entrance);
+    mat.fragmentShader = ENTRANCE_FS;
+    if (m !== lift) mat.defines = { DOOR_PANEL: 1 };
+  }
 
   let L = null, P = 1536, door = null, corW = 1, f = 1, D0 = 3, vp = new THREE.Vector2();
   const mood = new THREE.Color(0.6, 0.6, 0.6);
@@ -204,6 +334,25 @@ export function createStage(canvas) {
     const m = Math.max(r, g, b) || 1, lum = (r + g + b) / (3 * 64 * 255);
     const k = 0.42 + lum * 0.9;
     mood.setRGB(r / m * k, g / m * k, b / m * k);
+
+    // Reuse the existing thumbnail to measure linear light through each half of the
+    // doorway. Fractional cell coverage keeps bright walls outside the view from bleeding in.
+    const radius = 4 * door.w / corW;
+    const row0 = 8 * (vpy - above / corH), row1 = 8 * (vpy + below / corH);
+    const invArea = 1 / Math.max(0.0001, radius * (row1 - row0));
+    const swatch = new THREE.Color();
+    probeL.setRGB(0, 0, 0); probeR.setRGB(0, 0, 0);
+    for (let row = 0; row < 8; row++) {
+      const dy = Math.max(0, Math.min(row + 1, row1) - Math.max(row, row0));
+      if (!dy) continue;
+      for (let col = 0; col < 8; col++) {
+        const dx = Math.min(1, radius + 0.5 - Math.abs(col - 3.5));
+        if (dx <= 0) continue;
+        const i = (row * 8 + col) * 4;
+        swatch.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace);
+        (col < 4 ? probeL : probeR).add(swatch.multiplyScalar(dx * dy * invArea));
+      }
+    }
   }
 
   // a person or monster in the corridor; x, y in metres, z in game depth
@@ -264,7 +413,7 @@ export function createStage(canvas) {
     a.mesh.renderOrder = a.enter > 0 ? 700 : 100 + Math.round(400 - d * 15);
     a.mesh.layers.set(a.enter > 0 ? 2 : 0); a.shadow.layers.set(a.mesh.layers.mask === 1 ? 0 : 2);
     a.u.clipMode.value = a.enter > 0 ? 0 : 1;
-    a.u.clip.value.set(door.x0, door.y0, door.x1, door.y1);
+    a.u.clip.value.copy(lift.material.uniforms.clip.value);
     const fog = 1 - 0.8 * THREE.MathUtils.smoothstep(d, 3, 22);
     const k = light * fog;
     a.u.color.value.setRGB(mood.r * k, mood.g * k, mood.b * k);
@@ -314,9 +463,14 @@ export function createStage(canvas) {
     const lu = lift.material.uniforms; lu.clip.value.set(door.x0 - lx, door.y0 - ly, door.x1 - lx, door.y1 - ly);
     const lk = s.liftLight;
     lu.color.value.setRGB(lk, lk, lk);
-    const half = door.w / 2, open = s.door * half * 0.98;
-    doorL.position.set(door.x0 + half / 2 - open - lx, door.cy - ly, 0);
-    doorR.position.set(door.x0 + half * 1.5 + open - lx, door.cy - ly, 0);
+    const half = door.w / 2, open = doorTravel(s.door) * half * 0.98;
+    const release = THREE.MathUtils.smoothstep(open, 0, 9);
+    // The runners sit just behind the jamb. Keep both rigid leaves mechanically coupled.
+    const mid = door.cx - lx + THREE.MathUtils.clamp(lx * 0.035, -1.5, 1.5) * release;
+    const pixel = view.w / Math.max(1, renderer.domElement.width);
+    entrance.aperture.value.set(mid, open, pixel, release);
+    doorL.position.set(mid - half / 2 - open, door.cy - ly, 0);
+    doorR.position.set(mid + half / 2 + open, door.cy - ly, 0);
     for (const m of [doorL, doorR]) { m.material.uniforms.clip.value.copy(lu.clip.value); m.material.uniforms.color.value.setRGB(lk, lk, lk); }
     const ru = reflection.material.uniforms;
     reflection.visible = !!(s.signal && ru.map.value && !s.door);
@@ -330,10 +484,15 @@ export function createStage(canvas) {
     const vpyWorld = vp.y;
     cor.position.set(door.cx - lx * 0.25, vpyWorld - cor.scale.y * (0.5 - cor.userData.vpy) - ly * 0.25, 0);
     cor.visible = s.door > 0.01;
-    cor.material.uniforms.clip.value.copy(lu.clip.value);
-    const ck = s.light;
-    cor.material.uniforms.color.value.setRGB(ck * L.tint[0], ck * L.tint[1], ck * L.tint[2]);
-    cor.material.uniforms.add.value.setRGB(s.lightning * 0.5, s.lightning * 0.55, s.lightning * 0.7);
+    const cu = cor.material.uniforms, frame = lu.clip.value;
+    const reveal = open + pixel;
+    cu.clip.value.set(Math.max(frame.x, mid - reveal), frame.y, Math.min(frame.z, mid + reveal), frame.w);
+    entrance.sight.value.set(cor.position.x - mid, 1 / Math.max(1, vpyWorld - ly * 0.25 - frame.y));
+    const ck = s.light + s.lightning * 1.3, strike = s.lightning || 0;
+    cu.color.value.setRGB(ck * L.tint[0], ck * L.tint[1], ck * L.tint[2]);
+    cu.add.value.setRGB(strike * 0.04, strike * 0.055, strike * 0.08);
+    entrance.spillL.value.copy(probeL).multiply(cu.color.value).add(cu.add.value);
+    entrance.spillR.value.copy(probeR).multiply(cu.color.value).add(cu.add.value);
     for (const a of sprites) { placeSprite(a, dt, s.light + s.lightning * 0.6); if (!cor.visible && !a.enter) a.mesh.visible = false; }
     // the 3D camera sees exactly what the corridor photo's camera saw
     const corY = cor.position.y + cor.scale.y * (0.5 - cor.userData.vpy);

@@ -409,10 +409,12 @@ function tickMonster(a, dt, t, dark) {
     if (beat !== a.beat) {
       a.beat = beat;
       audio.play(beat ? 'ding' : 'thunder', { rate: 0.55 + beat * 0.17, vol: 0.65 });
-      lightning = 0.16;
+      lightning = 0.05;
     }
     p.z = Math.max(a.startZ, DOOR_Z - [12, 7, 4, Math.max(0, left * 1.8)][beat]);
-    p.x = Math.sin(time * 1.2) * Math.min(0.46, Math.max(0, left) * 0.16);
+    // The eye peeks past the right jamb before the last toll.
+    p.x = Math.min(1.98, Math.max(0, left) * 0.83) + 0.045 * Math.sin(time * 1.2);
+    a.alpha = [0.5, 0.78, 0.96, 1][beat];
     p.y = 0.09 + Math.sin(time * 2) * 0.065;
     a.sway = 0.035 * Math.sin(time * 1.6);
   } else if (QUIET[type] || type === 'double') tickQuiet(a, dt, t, dark);
