@@ -2,6 +2,7 @@ import './style.css';
 import { createStage, manager, DOOR_Z, FAR_Z } from './stage.js';
 import { BUILDINGS, STAGE_LINES, TOTAL_SURVIVORS, SPEED, makeRun, rng } from './levels.js';
 import { audio } from './audio.js';
+import { played } from './stats.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('c');
@@ -96,6 +97,7 @@ const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
 
 async function startRun(b, s) {
+  played();
   show('loading');
   await S.setBuilding(BUILDINGS[b].id);
   clearActors();
@@ -134,6 +136,7 @@ async function arrive() {
     const sid = list[Math.floor(r() * list.length)];
     const a = S.sprite(sid, { height: (HEIGHT[sv.kind] || 1.72) * (0.96 + r() * 0.08) }); a.sid = sid;
     a.type = 'survivor'; a.kind = sv.kind; a.speed = SPEED[sv.kind] * (0.92 + r() * 0.16);
+    a.stride = { adult: 2.3, child: 1.9, elder: 1.1, doctor: 2.3 }[sv.kind] * (0.9 + r() * 0.2);
     a.delay = sv.delay; a.state = 'wait';
     a.pos.set(sv.x * 0.6, 0, Math.max(sv.z, FAR_Z));
     actors.push(a);
@@ -147,6 +150,7 @@ async function arrive() {
     const look = m.type === 'lurker' ? 'surv-' + m.rev : pickLook(m.type, r);
     const a = S.sprite(look, { height: (HEIGHT[m.rev] || HEIGHT[m.type] || 1.72) * (0.95 + r() * 0.1), ghost: m.type === 'chudail' || m.type === 'nurse' ? 1 : 0 });
     a.type = m.type; a.rate = 0.8 + r() * 0.45;
+    a.stride = { shambler: 1.0, runner: 2.6, bloater: 0.9, lurker: 1.6, mimic: 1.5, crawler: 1.1 }[m.type];
     setupMonster(a, m, r);
     actors.push(a);
   }

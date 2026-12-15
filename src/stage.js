@@ -213,12 +213,16 @@ export function createStage(canvas) {
   function placeSprite(a, dt, light) {
     const s = a.s;
     if (!s) return;
-    if (!a.hold) a.t += dt * a.rate;
+    // steps follow the ground covered, so feet never slide: one clip loop = one stride (two steps)
+    const moved = a.lx == null ? 0 : Math.hypot(a.pos.x - a.lx, a.pos.z - a.lz);
+    a.lx = a.pos.x; a.lz = a.pos.z;
+    const strided = a.stride && s.frames > 1;
+    if (!a.hold) a.t += strided ? moved / a.stride * s.frames / s.fps : dt * a.rate;
     const fr = Math.floor(a.t * s.fps) % s.frames;
     // code-made motion: a step bob and lean for cut-outs, sway, twitch
     let bob = 0, rot = a.sway, sq = 1, jx = 0;
     if (a.gait && !a.hold) {
-      a.ph += dt * a.gait * Math.PI * 2;
+      a.ph += strided ? moved / a.stride * Math.PI * 2 : dt * a.gait * Math.PI * 2;
       const k = s.frames > 1 ? 0.25 : 1;
       bob = Math.abs(Math.sin(a.ph)) * 0.05 * k; rot += Math.sin(a.ph) * 0.04 * k; sq = 1 - Math.abs(Math.cos(a.ph)) * 0.025 * k;
     }

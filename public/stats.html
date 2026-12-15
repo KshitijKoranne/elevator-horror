@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last Floor Down · stats</title><meta name="robots" content="noindex">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0c;color:#ddd;font:16px system-ui}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;text-align:center}b{display:block;font-size:56px;color:#e33}p{grid-column:1/-1;color:#777;font-size:13px}</style></head>
+<body><main><div><b id="online">–</b>online now</div><div><b id="players">–</b>players</div><div><b id="plays">–</b>games started</div><p id="note">Updates every 15 seconds.</p></main>
+<script>
+async function tick() {
+  const d = await fetch('/api/ping').then(r => r.json()).catch(() => null);
+  if (!d || !d.ready) { document.getElementById('note').textContent = 'The counter is not connected yet.'; return; }
+  for (const k of ['online', 'players', 'plays']) document.getElementById(k).textContent = d[k];
+}
+tick(); setInterval(tick, 15000);
+</script></body></html>
