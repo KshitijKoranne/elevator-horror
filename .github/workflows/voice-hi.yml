@@ -1,5 +1,9 @@
 name: voice-hi
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'file names to make (regex), empty = all', default: '' }
+      engine: { description: 'parler or kokoro', default: 'parler' }
 permissions: { contents: write }
 jobs:
   voice:
@@ -11,8 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - run: sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null && pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q git+https://github.com/huggingface/parler-tts.git faster-whisper scipy soundfile kokoro "misaki[hi]"
-      - run: node tools/voice/hindi.mjs ${{ matrix.shard }}/6 | python tools/voice/parler.py
-        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}' }
+      - run: node tools/voice/hindi.mjs ${{ matrix.shard }}/6 "${{ inputs.only }}" | python tools/voice/parler.py
+        env: { HF_TOKEN: '${{ secrets.HF_TOKEN }}', ENGINE: '${{ inputs.engine }}' }
       - run: |
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-          git add public/snd && git commit -m "Hindi voice lines ${{ matrix.shard }} [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((RANDOM % 10 + 5)); done
+          git add public/snd && git diff --cached --quiet || git commit -m "Hindi voice lines ${{ matrix.shard }} [skip ci]" && for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep $((RANDOM % 10 + 5)); done

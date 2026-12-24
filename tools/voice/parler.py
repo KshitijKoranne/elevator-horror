@@ -1,6 +1,6 @@
 # Hindi voice lines with Indic Parler-TTS (AI4Bharat, Apache 2.0) on CPU -> public/snd/<file>.mp3
 # Each sentence is said a few times; Whisper listens to every take and the clearest one is kept.
-import json, re, subprocess, sys, unicodedata
+import json, os, re, subprocess, sys, unicodedata
 import numpy as np, soundfile as sf, torch
 from scipy.signal import fftconvolve, resample, butter, sosfilt
 from parler_tts import ParlerTTSForConditionalGeneration
@@ -9,6 +9,7 @@ from faster_whisper import WhisperModel
 
 ID = 'ai4bharat/indic-parler-tts'
 try:  # the most natural free Hindi voice; its page asks each account to accept its terms once
+    if os.environ.get('ENGINE') == 'kokoro': raise RuntimeError('same voice as the other lines')
     model = ParlerTTSForConditionalGeneration.from_pretrained(ID).eval()
     tok = AutoTokenizer.from_pretrained(ID)
     dtok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
