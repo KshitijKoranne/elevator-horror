@@ -1,6 +1,6 @@
 import './style.css';
 import { createStage, manager, DOOR_Z, FAR_Z } from './stage.js';
-import { BUILDINGS, STAGE_LINES, TOTAL_SURVIVORS, SPEED, makeRun, rng } from './levels.js';
+import { BUILDINGS, STAGE_LINES, TOTAL_SURVIVORS, LAST, SPEED, makeRun, rng } from './levels.js';
 import { audio } from './audio.js';
 import { played } from './stats.js';
 
@@ -43,11 +43,11 @@ function renderSelect() {
     const open = save.unlocked >= bi * 5;
     const card = document.createElement('div');
     card.className = 'bcard' + (open ? '' : ' locked');
-    card.innerHTML = `<span class="diff">${b.diff} · ${b.city}</span><h3>${b.name}</h3><p>${open ? b.blurb : 'Finish every stage of the building before this one to open it.'}</p><div class="stages"></div>`;
-    for (let s = 0; s < 5; s++) {
+    card.innerHTML = `<span class="diff">${b.diff} · ${b.city}</span><h3>${b.name}</h3><p>${open ? b.blurb : 'Finish every stage of the building before this one to open it.'}</p><div class="stages" style="--n:${b.monsters.length}"></div>`;
+    for (let s = 0; s < b.monsters.length; s++) {
       const lvl = bi * 5 + s, best = save.best[lvl];
       const btn = document.createElement('button');
-      btn.innerHTML = `${s + 1}<span class="best">${best != null ? best + '/15' : lvl <= save.unlocked ? 'new' : 'locked'}</span>`;
+      btn.innerHTML = `${s + 1}<span class="best">${best != null ? best + '/15' : lvl <= save.unlocked ? 'new' : '🔒'}</span>`;
       btn.disabled = lvl > save.unlocked;
       btn.onclick = () => { click(); openStory(bi, s); };
       card.querySelector('.stages').append(btn);
@@ -78,8 +78,8 @@ const formatDay = day => new Date(day * 86400000).toLocaleDateString('en-GB', { 
 const dailyStory = day => openStory(day % BUILDINGS.length, 0, day);
 $('btn-daily').onclick = () => { click(); dailyStory(today()); };
 const params = new URLSearchParams(location.search);
-const challenge = /^([0-2])-([0-4])-(1[0-5]|[0-9])$/.exec(params.get('r'));
-if (challenge) {
+const challenge = /^([0-2])-([0-6])-(1[0-5]|[0-9])$/.exec(params.get('r'));
+if (challenge && challenge[2] < BUILDINGS[challenge[1]].monsters.length) {
   const [b, s, n] = challenge.slice(1).map(Number);
   const day = Number(params.get('day'));
   const daily = Number.isInteger(day) && day > 19000 && day <= today() && day % BUILDINGS.length === b && !s ? day : 0;
@@ -318,11 +318,11 @@ function endRun() {
   if (G.daily && !G.dead) save.dailyBest[G.daily] = Math.max(save.dailyBest[G.daily] ?? 0, saved);
   if (!G.daily && !G.dead) save.best[lvl] = Math.max(save.best[lvl] ?? 0, saved);
   let unlock = '';
-  if (!G.daily && win && save.unlocked === lvl && lvl < 14) {
+  if (!G.daily && win && save.unlocked === lvl && lvl < LAST) {
     save.unlocked = lvl + 1;
-    unlock = s === 4 ? `${BUILDINGS[b + 1].name} is now open.` : `Stage ${s + 2} is now open.`;
+    unlock = s === BUILDINGS[b].monsters.length - 1 ? `${BUILDINGS[b + 1].name} is now open.` : `Stage ${s + 2} is now open.`;
   }
-  if (!G.daily && win && lvl === 14) { unlock = 'The last lift is down. Your shift is over. For tonight.'; audio.narrate('story-end'); }
+  if (!G.daily && win && lvl === LAST) { unlock = 'The last lift is down. Your shift is over. For tonight.'; audio.narrate('story-end'); }
   store();
   const B = BUILDINGS[b];
   $('btn-link').textContent = navigator.share ? 'Challenge a friend' : 'Copy challenge';
@@ -336,7 +336,7 @@ function endRun() {
     : win ? `${G.lost} never made it to the lift. You did what you could.`
     : `You need at least 10 to open the next stage. Ride it again.`;
   $('res-unlock').textContent = unlock;
-  $('btn-next').hidden = !!G.daily || !(lvl < save.unlocked && lvl < 14);
+  $('btn-next').hidden = !!G.daily || !(lvl < save.unlocked && lvl < LAST);
   G.shareText = G.dead
     ? `The lift at ${B.name} did not make it to the ground. It found me with ${saved} aboard. Last Floor Down`
     : `I brought ${saved} of 15 people down from ${B.name} in Last Floor Down. Can you beat that?`;
@@ -345,7 +345,7 @@ function endRun() {
   show('result');
 }
 $('btn-retry').onclick = () => { click(); startRun(G.b, G.s, G.daily); };
-$('btn-next').onclick = () => { click(); const l = G.b * 5 + G.s + 1; openStory(Math.floor(l / 5), l % 5); };
+$('btn-next').onclick = () => { click(); const more = G.s + 1 < BUILDINGS[G.b].monsters.length; openStory(G.b + !more, more ? G.s + 1 : 0); };
 $('btn-menu').onclick = () => { click(); renderSelect(); show('select'); };
 $('btn-share').onclick = () => open(`https://x.com/intent/post?text=${encodeURIComponent(G.shareText)}&url=${encodeURIComponent(G.shareUrl)}`, '_blank', 'noopener');
 

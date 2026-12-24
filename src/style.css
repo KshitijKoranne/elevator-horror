@@ -43,7 +43,7 @@ button:disabled { opacity: .3; cursor: default; }
 .bcard h3 { font-family: 'Special Elite', serif; font-weight: 400; font-size: 22px; margin: 4px 0 6px; }
 .bcard .diff { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #b3261e; }
 .bcard p { font-size: 14px; color: #b9b0a3; line-height: 1.5; min-height: 63px; }
-.stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+.stages { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 6px; margin-top: 12px; }
 .stages button { padding: 10px 0; font-size: 16px; }
 .stages button .best { display: block; font-family: Inter, sans-serif; font-size: 10px; opacity: .6; margin-top: 2px; }
 

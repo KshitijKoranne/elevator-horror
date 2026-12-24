@@ -30,7 +30,7 @@ export const BUILDINGS = [
     id: 'gurugram', diff: 'Hard', name: 'Cyber Spire, Tower B', city: 'Gurugram',
     blurb: 'Glass, steel and a night shift that went very wrong. Fast, quiet and clever things in the corridors.',
     doorTime: 1.15, speed: 1.3, rideSec: 1.1,
-    monsters: [['runner', 'crawler', 'double', 'lurker'], ['vetal', 'runner', 'shade', 'lurker'], ['mimic', 'runner', 'vetal', 'backwalker', 'hollow', 'lurker'], ['crawler', 'mimic', 'nurse', 'stillone', 'double', 'lurker'], ['vetal', 'mimic', 'crawler', 'runner', 'chudail', 'shade', 'backwalker', 'lurker']],
+    monsters: [['runner', 'crawler', 'double', 'lurker'], ['vetal', 'runner', 'shade', 'lurker'], ['mimic', 'runner', 'vetal', 'backwalker', 'hollow', 'lurker'], ['crawler', 'mimic', 'nurse', 'stillone', 'double', 'lurker'], ['vetal', 'mimic', 'crawler', 'runner', 'chudail', 'shade', 'backwalker', 'lurker'], ['vetal', 'mimic', 'nurse', 'crawler', 'stillone', 'hollow', 'double', 'lurker'], ['mimic', 'vetal', 'crawler', 'runner', 'bloater', 'chudail', 'shade', 'backwalker', 'double', 'lurker']],
     lurk: ['techie', 'guard', 'man'], reveal: [3.5, 0.4], twinGap: 1.0,
     story: [
       'Gurugram. 3:33 in the morning. Tower B of Cyber Spire is still lit, floor after floor, but nobody is answering their phone.',
@@ -43,7 +43,7 @@ export const BUILDINGS = [
 export const STAGE_LINES = [
   ['The second night. The rain is worse and the power is gone below floor 20.', 'Three nights now. You have stopped counting the screams.', 'Someone has been knocking on the lift doors between floors.', 'Last night at Sagar Darshan. After this, the building is theirs.'],
   ['The ward lights are failing faster tonight.', 'You found a nurse\'s cap in the lift this morning. You did not leave it there.', 'Floor 31 smells of formalin and something worse.', 'The old wing ends tonight, one way or another.'],
-  ['The badge readers are still beeping. Nobody is swiping in.', 'Something is hanging in the lobbies now. It was not there yesterday.', 'You heard your own voice calling from floor 40.', 'Tower B. Final shift. Bring them down.'],
+  ['The badge readers are still beeping. Nobody is swiping in.', 'Something is hanging in the lobbies now. It was not there yesterday.', 'You heard your own voice calling from floor 40.', 'The cooling fans on the server floors have stopped. Something else is breathing up there now.', 'The guards stopped answering the radio an hour ago. The last thing they said was your name.', 'Tower B. Last shift. Everyone left up there is waiting for you. Bring them down.'],
 ];
 
 export const MONSTER_INFO = {
@@ -53,6 +53,7 @@ export const MONSTER_INFO = {
 };
 
 export const TOTAL_SURVIVORS = 15;
+export const LAST = BUILDINGS.reduce((n, b) => n + b.monsters.length, 0) - 1; // only the last building has more than 5 stages, so level = building * 5 + stage still holds
 // how fast each kind of survivor moves: kids run, old people shuffle
 export const SPEED = { adult: 3, child: 3.8, elder: 1.6, doctor: 3.2 };
 
@@ -68,7 +69,7 @@ export function makeRun(bIndex, stage, daily = 0) {
   const r = rng(daily + 1000 + bIndex * 97 + stage * 13);
   const pick = a => a[Math.floor(r() * a.length)];
   const types = b.monsters[stage];
-  const lvl = bIndex * 5 + stage; // 0..14, overall difficulty
+  const lvl = bIndex * 5 + stage; // 0..LAST, overall difficulty
   const stops = [];
   const nStops = 11 + Math.floor(lvl / 4);
   // spread the stops from floor 49 down to floor 2
@@ -119,5 +120,5 @@ export function makeRun(bIndex, stage, daily = 0) {
     stop.monsters = [{ type: 'collector', arrive: Math.max(4.6, stop.monsters[0].arrive), speed: 1 }];
     stop.dark = false;
   }
-  return { building: b, bIndex, stage, stops, final: stage === 4 };
+  return { building: b, bIndex, stage, stops, final: stage === b.monsters.length - 1 };
 }
