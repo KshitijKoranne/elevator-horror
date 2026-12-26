@@ -448,5 +448,77 @@
     "h": 1024,
     "seed": 43,
     "prompt": "extreme close-up of a headless man in a blood stained white kurta lunging at the camera, neck stump in shadow, hands reaching forward with long grey fingers, face height of frame filled by the chest and reaching hands, dark background, horror film still"
+  },
+  {
+    "id": "cover-a1",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 148,
+    "prompt": "cinematic wide shot from inside a dark old elevator, the steel lift doors are almost closed, through the narrow vertical gap on the right third of the frame a pale gaunt woman with long wet black hair stares in with one bloodshot eye, her thin pale fingers curled around the edge of the steel door, cold teal corridor light behind her, the left two thirds of the frame is dark brushed steel in deep shadow, natural skin, realistic hand with five fingers, horror film still"
+  },
+  {
+    "id": "cover-a2",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 149,
+    "prompt": "cinematic wide shot from inside a dark old elevator, the steel lift doors are almost closed, through the narrow vertical gap on the right third of the frame a pale gaunt woman with long wet black hair stares in with one bloodshot eye, her thin pale fingers curled around the edge of the steel door, cold teal corridor light behind her, the left two thirds of the frame is dark brushed steel in deep shadow, natural skin, realistic hand with five fingers, horror film still"
+  },
+  {
+    "id": "cover-a3",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 150,
+    "prompt": "cinematic wide shot from inside a dark old elevator, the steel lift doors are almost closed, through the narrow vertical gap on the right third of the frame a pale gaunt woman with long wet black hair stares in with one bloodshot eye, her thin pale fingers curled around the edge of the steel door, cold teal corridor light behind her, the left two thirds of the frame is dark brushed steel in deep shadow, natural skin, realistic hand with five fingers, horror film still"
+  },
+  {
+    "id": "cover-b1",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 149,
+    "prompt": "cinematic wide shot from inside a dark elevator looking out through open lift doors on the right third of the frame, a long wet narrow apartment corridor at night, far at the end under one flickering tube light stands a woman in a white saree with long wet black hair covering her face, puddles reflecting the light, the left two thirds of the frame is the dark wall of the lift in deep shadow, horror film still"
+  },
+  {
+    "id": "cover-b2",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 150,
+    "prompt": "cinematic wide shot from inside a dark elevator looking out through open lift doors on the right third of the frame, a long wet narrow apartment corridor at night, far at the end under one flickering tube light stands a woman in a white saree with long wet black hair covering her face, puddles reflecting the light, the left two thirds of the frame is the dark wall of the lift in deep shadow, horror film still"
+  },
+  {
+    "id": "cover-b3",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 151,
+    "prompt": "cinematic wide shot from inside a dark elevator looking out through open lift doors on the right third of the frame, a long wet narrow apartment corridor at night, far at the end under one flickering tube light stands a woman in a white saree with long wet black hair covering her face, puddles reflecting the light, the left two thirds of the frame is the dark wall of the lift in deep shadow, horror film still"
+  },
+  {
+    "id": "cover-c1",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 150,
+    "prompt": "cinematic wide shot inside a dark elevator, on the right third of the frame the polished steel door reflects a tall thin figure in a dark coat standing right behind the viewer, its pale face half lit from above, empty dark eyes, wet black hair, the left two thirds of the frame is dark steel in deep shadow with faint scratches, cold light from the ceiling, horror film still"
+  },
+  {
+    "id": "cover-c2",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 151,
+    "prompt": "cinematic wide shot inside a dark elevator, on the right third of the frame the polished steel door reflects a tall thin figure in a dark coat standing right behind the viewer, its pale face half lit from above, empty dark eyes, wet black hair, the left two thirds of the frame is dark steel in deep shadow with faint scratches, cold light from the ceiling, horror film still"
+  },
+  {
+    "id": "cover-c3",
+    "kind": "plate",
+    "w": 1536,
+    "h": 864,
+    "seed": 152,
+    "prompt": "cinematic wide shot inside a dark elevator, on the right third of the frame the polished steel door reflects a tall thin figure in a dark coat standing right behind the viewer, its pale face half lit from above, empty dark eyes, wet black hair, the left two thirds of the frame is dark steel in deep shadow with faint scratches, cold light from the ceiling, horror film still"
   }
 ]
