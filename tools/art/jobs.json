@@ -390,8 +390,8 @@
     "kind": "plate",
     "w": 896,
     "h": 1536,
-    "seed": 32,
-    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial hotel landing in Shimla at night, creaking wooden floorboards, a stopped grandfather clock against the left wall, faded hunting paintings, one dim lamp, frost on a window at the far end, pale blue moonlight, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+    "seed": 61,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, perfectly straight old colonial hotel corridor in Shimla at night, both walls equally visible, viewed exactly from the middle, creaking wooden floorboards, a stopped grandfather clock against the left wall, faded hunting paintings, one dim lamp, frost on a window at the far end, pale blue moonlight, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
   },
   {
     "id": "cor-shimla-3",
@@ -414,8 +414,8 @@
     "kind": "plate",
     "w": 896,
     "h": 1536,
-    "seed": 35,
-    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, dark food court of an abandoned Indian mall at night, overturned plastic chairs against the left wall, faded menu boards, neon sign half lit pink and red, wet floor reflecting the light, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+    "seed": 62,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, perfectly straight walkway through the dark food court of an abandoned Indian mall at night, closed food stalls on both sides with blank dark signboards, stacked plastic chairs against the left wall, a faint pink neon glow, wet floor reflecting the light, no text, no letters, no signs with writing, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
   },
   {
     "id": "cor-hyderabad-3",
@@ -446,8 +446,8 @@
     "kind": "plate",
     "w": 1024,
     "h": 1024,
-    "seed": 43,
-    "prompt": "extreme close-up of a headless man in a blood stained white kurta lunging at the camera, neck stump in shadow, hands reaching forward with long grey fingers, face height of frame filled by the chest and reaching hands, dark background, horror film still"
+    "seed": 63,
+    "prompt": "horror film still, extreme close-up of two long grey hands with five thin fingers each reaching out of total darkness straight at the camera, behind them only the blood stained collar of a white kurta with an empty dark space above it, the frame is cropped at the collar so no face or head is visible, motion blur on the fingertips, dark background"
   },
   {
     "id": "cover-a1",
