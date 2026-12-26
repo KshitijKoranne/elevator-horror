@@ -14,6 +14,8 @@ const L = [
   ['v-c2', 'Divya', SCARED, 'प्लीज़ मत जाओ!', 'child'],
   ['v-tm', 'Aman', THANKS, 'शुक्रिया... शुक्रिया।', 'near'],
   ['v-tf', 'Divya', THANKS, 'हे भगवान... शुक्रिया।', 'near'],
+  ['v-gift-m', 'Aman', THANKS, 'शुक्रिया... ये लो, ये तुम्हें बचाएगा।', 'near'],
+  ['v-gift-f', 'Divya', THANKS, 'शुक्रिया... ये लो, ये तुम्हें बचाएगा।', 'near'],
   ['v-mimic', 'Rohit', WRONG, 'रुको... लिफ्ट... रोको... प्लीज़...', 'wrong'],
 ];
 const STORY = [
