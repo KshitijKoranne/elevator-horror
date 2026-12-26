@@ -113,6 +113,18 @@ function shout(a, thanks) {
   audio.play(n, { vol: thanks ? 0.6 : 0.85, pos: thanks ? undefined : [a.pos.x, a.pos.z], rate });
   if (a.twin && !thanks) audio.play(n, { vol: 0.5, pos: [a.twin.pos.x, a.twin.pos.z], rate: rate * 0.94, delay: 0.4 }); // the same words, a moment late
 }
+function gift(a) {
+  G.doctor++; updateHud();
+  const f = ['f', 'c'].includes(VOICE[a.sid]);
+  G.voiceT = time + 2.5;
+  audio.play(f ? 'v-gift-f' : 'v-gift-m', { vol: 0.75, rate: VOICE[a.sid] === 'c' ? 1.15 : 1 });
+  audio.play('ding', { rate: 1.45, vol: 0.5 });
+  $('hud-hint').textContent = '"Thank you. Take this, it will keep you safe." +1 escape';
+  $('hud-hint').style.opacity = 1;
+  $('hud-guard').classList.remove('gain'); void $('hud-guard').offsetWidth; $('hud-guard').classList.add('gain');
+  const cur = G; G.giftUntil = time + 3.5;
+  setTimeout(() => { if (G === cur && !(time < G.giftUntil) && G.phase !== 'wait') $('hud-hint').style.opacity = 0; }, 3600);
+}
 const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7 };
 const BODY = { shambler: 2, runner: 2, lurker: 1, mimic: 1, stillone: 1, backwalker: 1, shade: 1, hollow: 1, double: 1 }; // 2: dead from the start
 // the quiet ones: each has one small wrong thing about it
@@ -252,19 +264,11 @@ function zAt(a, t) {
 }
 
 function closeDoors() {
-  if (G?.phase === 'signal' && !G.answered) {
-    G.answered = true;
-    G.doctor++; updateHud();
-    $('btn-close').disabled = true;
-    $('hud-hint').textContent = 'One free escape. She will turn back the next intruder.';
-    audio.play('ding', { rate: 1.45 });
-    return;
-  }
   if (!G || (G.phase !== 'open' && G.phase !== 'opening')) return;
   G.phase = 'closing';
   $('btn-close').disabled = true;
   audio.play('door', { vol: 0.8, rate: 1.15 });
-  $('hud-hint').style.opacity = 0;
+  if (!(time < G.giftUntil)) $('hud-hint').style.opacity = 0; // let a thank-you finish
 }
 
 function depart() {
@@ -275,13 +279,9 @@ function depart() {
   clearActors();
   audio.loop('rain', 0.08);
   const next = G.run.stops[G.stop + 1];
-  if (next && G.stop === 0 && !G.answered) {
+  if (next && G.stop === 0) { // floor 00 flickers past: only a scare
     G.phase = 'signal'; G.t = 0; danger = 0;
     showFloor(0, false);
-    $('btn-close').classList.add('signal');
-    $('hud-hint').textContent = 'The Switchboard · Press CLOSE now for one free escape.';
-    $('hud-hint').style.opacity = 1;
-    $('btn-close').disabled = false;
     audio.play('ghosthum', { vol: 0.6, rate: 0.75 });
     audio.play('ding', { rate: 0.5 });
   } else if (next) setRide(G.floor, next.floor);
@@ -289,7 +289,7 @@ function depart() {
 }
 
 function caught(a) {
-  if (G.doctor > 0) { // the doctor shoves it back out once
+  if (G.doctor > 0) { // an escape: it is thrown back out of the lift
     G.doctor--; updateHud();
     // Push back the whole pack so another body cannot consume the save in the same frame.
     for (const enemy of actors) if (enemy.type !== 'survivor') {
@@ -298,7 +298,7 @@ function caught(a) {
       enemy.pos.z = Math.min(enemy.pos.z, -3.5);
     }
     G.protectedUntil = time + 1.5;
-    a.m.arrive = G.t + 1.6; a.startZ = -3.5; a.pos.z = -3.5; a.delay = 0.6;
+    a.gone = true; a.visible = false; // thrown out for good, it does not come back
     audio.play('hit1', { vol: 1 }); audio.play('growl2', { vol: 0.8, pos: [0, -1] });
     flash = 0.35; shake = 0.4;
     return;
@@ -395,7 +395,7 @@ function tickRun(dt) {
   if (G.phase === 'wait') return;
   if (G.phase === 'signal') {
     const strength = Math.max(0, Math.min(1, G.t * 2, (3.6 - G.t) * 2));
-    G.signal = strength * (G.answered ? 0.32 : 0.93);
+    G.signal = strength * 0.93;
     liftLight = 1 - 0.88 * strength;
     if (G.t >= 3.6) {
       G.signal = 0;
@@ -447,7 +447,7 @@ function tickRun(dt) {
   let nearest = 99;
   for (const a of actors) {
     if (a.type === 'survivor') tickSurvivor(a, dt, t);
-    else { tickMonster(a, dt, t, dark); if (a.visible) nearest = Math.min(nearest, -a.pos.z); }
+    else if (!a.gone) { tickMonster(a, dt, t, dark); if (a.visible) nearest = Math.min(nearest, -a.pos.z); }
   }
   danger += ((Math.max(0, 1 - (nearest - 1) / 9)) - danger) * Math.min(1, dt * 3);
   audio.loop('breath', danger > 0.55 ? (danger - 0.5) * 1.2 : 0);
@@ -477,8 +477,8 @@ function tickSurvivor(a, dt, t) {
     if (walk(a, 0, DOOR_Z, a.speed, dt)) {
       if (doorOpen > 0.38) {
         a.inside = true; G.saved++; updateHud();
-        if (Math.random() < 0.35) shout(a, true);
-        if (a.kind === 'doctor') { G.doctor++; updateHud(); }
+        if (G.saved % 5 === 0 && G.saved < TOTAL_SURVIVORS) gift(a); // the 5th and 10th: 2 escapes at most
+        else if (Math.random() < 0.35) shout(a, true);
       } else { a.state = 'stuck'; a.hold = true; a.gait = 0; }
     }
     return;

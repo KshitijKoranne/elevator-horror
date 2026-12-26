@@ -102,4 +102,6 @@ button:focus-visible { outline:2px solid #ffb85a; outline-offset:4px; }
  .title-wrap button { padding:9px 16px; }
 }
 #hud-guard { position:absolute; right:var(--r); top:calc(var(--t) + 26px); color:#ffd28b; font-size:13px; text-shadow:0 1px 3px #000; }
+#hud-guard.gain { animation: gain 1.4s ease-out; transform-origin: right center; }
+@keyframes gain { 0%, 30% { transform: scale(1.6); color: #fff; } 100% { transform: none; } }
 #btn-close.signal:enabled { background:radial-gradient(circle at 40% 35%,#bc7217,#77370a); box-shadow:0 0 22px #dd8d3d88,inset 0 0 8px #ffcb7d; }
