@@ -116,7 +116,8 @@ $('btn-go').onclick = () => { click(); audio.hush(); startRun(pick.b, pick.s, pi
 // A shared day is pinned even after the daily rollover. All players get the same stops.
 const today = () => Math.floor((Date.now() + 19800000) / 86400000);
 const formatDay = day => new Date(day * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const dailyStory = day => openStory(day % BUILDINGS.length, 0, day);
+// daily shifts rotate through the first three buildings, so old daily links still match
+const dailyStory = day => openStory(day % 3, 0, day);
 $('btn-daily').onclick = () => { click(); dailyStory(today()); };
 const params = new URLSearchParams(location.search);
 let challengeGo = false;
@@ -124,7 +125,7 @@ const challenge = /^(\d)-(\d)-(1[0-5]|[0-9])$/.exec(params.get('r'));
 if (challenge && BUILDINGS[challenge[1]] && challenge[2] < BUILDINGS[challenge[1]].monsters.length) {
   const [b, s, n] = challenge.slice(1).map(Number);
   const day = Number(params.get('day'));
-  const daily = Number.isInteger(day) && day > 19000 && day <= today() && day % BUILDINGS.length === b && !s ? day : 0;
+  const daily = Number.isInteger(day) && day > 19000 && day <= today() && day % 3 === b && !s ? day : 0;
   const where = daily ? 'the ' + formatDay(daily) + ' daily shift' : BUILDINGS[b].city + ', stage ' + (s + 1);
   $('friend').hidden = false;
   $('friend').textContent = params.has('lost')
@@ -168,10 +169,11 @@ function gift(a) {
   const cur = G; G.giftUntil = time + 3.5;
   setTimeout(() => { if (G === cur && !(time < G.giftUntil) && G.phase !== 'wait') $('hud-hint').style.opacity = 0; }, 3600);
 }
-const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7 };
-const BODY = { shambler: 2, runner: 2, lurker: 1, mimic: 1, stillone: 1, backwalker: 1, shade: 1, hollow: 1, double: 1 }; // 2: dead from the start
+const HEIGHT = { child: 1.25, elder: 1.62, crawler: 0.95, bloater: 1.85, vetal: 1.7, tall: 2.3 };
+const BODY = { shambler: 2, runner: 2, lurker: 1, mimic: 1, stillone: 1, backwalker: 1, shade: 1, hollow: 1, double: 1, peri: 1, sarkata: 1, guest: 1, static: 1, tall: 1 }; // 2: dead from the start
 // the quiet ones: each has one small wrong thing about it
-const QUIET = { stillone: { frozen: true, tilt: 0.3 }, backwalker: { back: true }, shade: { black: true }, hollow: { hollow: true } };
+const QUIET = { stillone: { frozen: true, tilt: 0.3 }, backwalker: { back: true }, shade: { black: true }, hollow: { hollow: true },
+  peri: { feetBack: true }, sarkata: { headless: true }, guest: { float: true }, static: { stutter: true }, tall: {} };
 const GAIT = { shambler: 0.9, runner: 2.6, bloater: 0.7, nurse: 1.1, crawler: 2.4, mimic: 1.3 };
 
 function clearActors() { actors.forEach(a => a.dispose()); actors = []; }
@@ -275,9 +277,9 @@ function pickLook(type, r) {
   const ids = ['mon-' + type, 'mon-' + type + '2', 'mon-' + type + '3'].filter(S.has);
   return ids.length ? ids[Math.floor(r() * ids.length)] : 'mon-' + type;
 }
-const SCARE = { stillone: 'chudail', hollow: 'chudail', shade: 'vetal', backwalker: 'mimic', double: 'mimic' };
+const SCARE = { stillone: 'chudail', hollow: 'chudail', shade: 'vetal', backwalker: 'mimic', double: 'mimic', peri: 'chudail', tall: 'vetal' };
 const scareOf = m => SCARE[m.type] || (m.type !== 'lurker' ? m.type : ['saree', 'child', 'techie'].includes(m.rev) ? 'chudail' : 'mimic');
-const BASE = { collector: 1.7, lurker: 2.6, shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3, stillone: 1.6, backwalker: 1.15, shade: 1.0, hollow: 1.35, double: 0 };
+const BASE = { collector: 1.7, lurker: 2.6, shambler: 1.25, runner: 5.2, bloater: 0.95, chudail: 1.7, nurse: 2.3, crawler: 3.2, vetal: 0, mimic: 3, stillone: 1.6, backwalker: 1.15, shade: 1.0, hollow: 1.35, double: 0, peri: 1.5, sarkata: 1.2, guest: 0.9, static: 1.6, tall: 1.0 };
 function setupMonster(a, m, r) {
   a.m = m; a.state = 'stalk'; a.v = BASE[m.type] * m.speed; a.lunge = [0, 1]; a.pause = 0;
   if (m.type === 'bloater') a.lunge = [6, 4];
@@ -286,6 +288,8 @@ function setupMonster(a, m, r) {
   if (m.type === 'lurker') { const [d, wait] = G.run.building.reveal; a.lunge = [d, 6.5]; a.pause = wait; a.noShadow = true; } // the one tell: no shadow
   if (m.type === 'backwalker') { a.lunge = [3.2, 6]; a.pause = 0.9; }
   if (m.type === 'shade') a.noShadow = true; // a shadow has no shadow
+  if (m.type === 'peri') a.lunge = [2.6, 6.5];
+  if (m.type === 'sarkata') a.lunge = [2.4, 5.5];
   const x = m.type === 'stillone' ? (r() < 0.5 ? -1 : 1) * (0.8 + r() * 0.3) : m.x != null ? m.x * 0.5 : (r() - 0.5) * 1.2;
   a.startZ = m.type === 'stillone' ? -11 - r() * 5 : FAR_Z; a.x0 = x; a.lastZ = a.startZ; // the still one is already standing there
   a.pos.set(x, 0, a.startZ);
@@ -614,6 +618,32 @@ function tickQuiet(a, dt, t, dark) {
     }
     if (!a.breath && p.z > -7) { a.breath = 1; audio.play('breath', { vol: 0.6, pos: [p.x, p.z] }); }
     if (!a.revealed && p.z > -2.4) { a.revealed = true; a.flashT = 0.16; lightning = Math.max(lightning, 0.25); audio.play('sting2', { vol: 0.7 }); }
+  } else if (type === 'peri' || type === 'sarkata' || type === 'tall') {
+    p.z = zAt(a, t); a.hold = p.z <= a.startZ + 0.05;
+    if (!a.hold) {
+      a.stepT = (a.stepT || 0) - dt;
+      if (a.stepT <= 0) {
+        a.stepT = type === 'peri' ? 0.42 : type === 'tall' ? 0.95 : 1.3;
+        if (type === 'peri') audio.play('ding', { vol: 0.1, rate: 2.6 + Math.random() * 0.3, pos: [p.x, p.z] }); // anklet bells
+        else if (type === 'tall') audio.play('step', { vol: 0.6, rate: 0.55, pos: [p.x, p.z] });
+        else audio.play('squish', { vol: 0.35, rate: 0.45, pos: [p.x, p.z] }); // breathing through no throat
+      }
+    }
+    if (type === 'tall' && !a.warned && p.z > -4.5) { a.warned = true; audio.play('growl1', { vol: 0.6, rate: 0.45, pos: [p.x, p.z] }); }
+    if (!a.revealed && p.z > (type === 'tall' ? -2.8 : -2.6)) {
+      a.revealed = true; a.twitch = 0.3;
+      audio.play(type === 'peri' ? 'cackle' : 'growl2', { vol: 0.8, rate: type === 'peri' ? 1 : 0.6, pos: [p.x, p.z] });
+    }
+  } else if (type === 'guest') { // drifts in a hand above the floor and makes no sound at all
+    p.z = zAt(a, t); a.hold = p.z <= a.startZ + 0.05;
+    if (!a.revealed && p.z > -2.5) { a.revealed = true; audio.play('sting2', { vol: 0.6 }); audio.play('ghost2', { vol: 0.5, pos: [p.x, p.z], rate: 0.8 }); }
+  } else if (type === 'static') { // jumps forward in small skips, like a tape that sticks
+    a.hopT = (a.hopT || 0) - dt;
+    if (a.hopT <= 0) { a.hopT = p.z > -5 ? 0.12 : 0.22; p.z = zAt(a, t); }
+    a.hold = p.z <= a.startZ + 0.05;
+    a.buzzT = (a.buzzT || 0) - dt;
+    if (!a.hold && a.buzzT <= 0) { a.buzzT = 1.6 + Math.random(); audio.play('static', { vol: 0.45, pos: [p.x, p.z], rate: 0.9 + Math.random() * 0.2 }); }
+    if (!a.revealed && p.z > -3) { a.revealed = true; a.twitch = 0.6; }
   } else if (type === 'double') { // a second one of someone you just let in
     const o = a.orig;
     if (a.state === 'stalk') { a.hold = true; if (o.state === 'run' || o.inside) a.state = 'follow'; }

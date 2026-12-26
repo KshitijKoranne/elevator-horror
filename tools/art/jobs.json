@@ -272,14 +272,6 @@
     "prompt": "extreme close-up of a smiling man face splitting open into rows of teeth, eyes black lunging at the camera, face fills the frame, dark background, horror film still, motion blur on the edges"
   },
   {
-    "id": "og",
-    "kind": "plate",
-    "w": 1216,
-    "h": 640,
-    "seed": 5,
-    "prompt": "view from inside an old dark elevator with the doors half open onto a dim wet corridor, a ghostly woman in a white saree with long black hair standing far down the corridor, tube light, horror film still"
-  },
-  {
     "id": "blood",
     "kind": "plate",
     "w": 1024,

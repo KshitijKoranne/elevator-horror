@@ -26,6 +26,11 @@ const CAST = {
   backwalker: ['Male_Adult_15', 'Female_Adult_03', 'Male_Adult_03'],
   shade: ['Male_Adult_09', 'Male_Adult_17'],
   hollow: ['Male_Adult_12', 'Female_Adult_09'],
+  peri: ['Female_Adult_11', 'Female_Adult_03'],
+  sarkata: ['Male_Adult_14', 'Construction_Male_08'],
+  guest: ['Business_Female_01', 'Male_Adult_15'],
+  static: ['Male_Adult_04', 'Female_Adult_03', 'Business_Female_01'],
+  tall: ['Male_Adult_03', 'Male_Adult_14'],
 };
 // the walks each part can use; the one nearest the real speed plays
 const GAITS = {
@@ -37,6 +42,11 @@ const GAITS = {
   dead: ['run_fast_01', 'run_injured'],
   shade: ['walk_slow_01', 'walk_neutral_01'],
   hollow: ['walk_neutral_01', 'walk_slow_01'],
+  peri: ['walk_neutral_01', 'walk_fast_01'],
+  sarkata: ['walk_injured', 'walk_slow_01'],
+  guest: ['walk_slow_01', 'walk_neutral_01'],
+  static: ['walk_neutral_01', 'walk_fast_01', 'run_neutral'],
+  tall: ['walk_slow_01', 'walk_neutral_01'],
 };
 export const isPerson = role => role in CAST;
 
@@ -109,6 +119,7 @@ export function makePeople(scene, shadowTex) {
       this.height = opt.height || 1.72; this.dead = !!opt.dead; this.kind = opt.kind;
       this.speedNow = 0; this.jaw = 0; this.turn = 0; this.tilt = opt.tilt || 0;
       this.frozen = !!opt.frozen; this.back = !!opt.back; this.yaw = this.back ? Math.PI : 0; this.black = !!opt.black; this.hollow = !!opt.hollow;
+      this.feetBack = !!opt.feetBack; this.headless = !!opt.headless; this.float = !!opt.float; this.stutter = !!opt.stutter; this.acc = 0;
       const list = CAST[role + '-' + opt.building] || CAST[role];
       this.id = opt.avatar || list[Math.floor(Math.random() * list.length)];
       this.shadow = new THREE.Mesh(floorShadow, shadowMat(shadowTex));
@@ -177,7 +188,8 @@ export function makePeople(scene, shadowTex) {
         this.actions[n] = a;
       }));
       this.actionList = Object.entries(this.actions);
-      this.poseBones = [this.neck, this.head, this.chest].filter(Boolean);
+      this.poseBones = [this.neck, this.head, this.chest, ].filter(Boolean);
+      if (this.headless && this.head) this.head.scale.setScalar(0.001); // nothing above the collar
       this.bent = this.poseBones.map(b => b.quaternion.clone());
       this.jerkX = this.jerkZ = this.lookLead = 0;
       // show nobody half-painted: wait for the pictures, and the dead ones if this one will turn
@@ -229,7 +241,7 @@ export function makePeople(scene, shadowTex) {
       this.flashT -= dt;
       if (!this.loaded) return;
       // cross-fade to the walk that fits the speed
-      const want = this.pick(), snap = !this.cur, back = this.back && !this.revealed; // first frame: no blend from the stiff rest pose
+      const want = this.pick(), snap = !this.cur, back = (this.back && !this.revealed) || this.feetBack; // her steps go the wrong way: she comes towards you walking backwards // first frame: no blend from the stiff rest pose
       const idle = 'idle_neutral_01';
       const limping = this.role === 'shambler' || this.role === 'shambler-kolkata';
       if (want !== this.cur) {
@@ -254,8 +266,11 @@ export function makePeople(scene, shadowTex) {
       // Restore the clean animation pose before applying additive bends.
       const bones = this.poseBones;
       for (let i = 0; i < bones.length; i++) bones[i].quaternion.copy(this.bent[i]);
-      if (!this.frozen || snap) {
-        this.mixer.update(dt);
+      // the static one plays a few frames a second, like a bad tape
+      const mdt = this.stutter && !snap ? ((this.acc += dt) >= 0.17 ? this.acc : 0) : dt;
+      if (mdt) this.acc = 0;
+      if ((!this.frozen || snap) && mdt) {
+        this.mixer.update(mdt);
         for (let i = 0; i < bones.length; i++) this.bent[i].copy(bones[i].quaternion);
       }
       // the true face: the jaw drops far too wide, the head jerks
@@ -290,7 +305,7 @@ export function makePeople(scene, shadowTex) {
         this.head.rotateX(this.jerkX * this.twitch);
         this.head.rotateZ(this.jerkZ * this.twitch);
       } else this.jerkX = this.jerkZ = 0;
-      g.position.set(px, this.pos.y, pz);
+      g.position.set(px, this.pos.y + (this.float ? 0.13 + Math.sin(this.ph += dt * 1.7) * 0.025 : 0), pz); // a hand's width above the floor
       const yaw = (this.hold || this.speedNow < 0.15 ? 0 : (this.yawT ?? 0)) + (this.back ? Math.PI : 0);
       const dy = yaw - this.yaw, lead = Math.sin(dy);
       this.yaw += Math.atan2(lead, Math.cos(dy)) * Math.min(1, dt * 6);

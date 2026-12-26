@@ -38,18 +38,45 @@ export const BUILDINGS = [
       'Not everyone who waves at you is a person. Look before you let them in.',
     ],
   },
+  {
+    id: 'shimla', diff: 'Very hard', name: 'Hotel Glenmore', city: 'Shimla',
+    blurb: 'An old hill hotel lost in the fog. Wood, brass and cold air, and guests who never checked out.',
+    doorTime: 1.15, speed: 1.35, rideSec: 1.1,
+    monsters: [['guest', 'shambler', 'stillone', 'lurker'], ['guest', 'peri', 'runner', 'lurker'], ['tall', 'guest', 'chudail', 'backwalker', 'lurker'], ['peri', 'tall', 'nurse', 'hollow', 'double', 'lurker'], ['guest', 'peri', 'tall', 'crawler', 'shade', 'stillone', 'double', 'lurker']],
+    lurk: ['man', 'elder', 'saree'], reveal: [3.5, 0.4], twinGap: 1.0,
+    story: [
+      'Shimla. 1:40 in the morning. The fog came up the valley at dusk and took the road with it.',
+      'Hotel Glenmore was built for the British and never quite let them go. Fifty floors of wood, brass and cold air. The guests stopped coming down for dinner hours ago.',
+      'Some of them still walk the corridors. Not all of them touch the floor.',
+    ],
+  },
+  {
+    id: 'hyderabad', diff: 'Nightmare', name: 'Silver Arcade Mall', city: 'Hyderabad',
+    blurb: 'A mall that closed twelve years ago and turned its lights back on tonight. Something in it moves like a broken tape.',
+    doorTime: 1.2, speed: 1.4, rideSec: 1.15,
+    monsters: [['static', 'runner', 'mimic', 'lurker'], ['sarkata', 'static', 'crawler', 'lurker'], ['static', 'sarkata', 'vetal', 'bloater', 'hollow', 'lurker'], ['sarkata', 'peri', 'static', 'mimic', 'backwalker', 'double', 'lurker'], ['static', 'sarkata', 'guest', 'tall', 'peri', 'runner', 'vetal', 'shade', 'lurker']],
+    lurk: ['techie', 'child', 'guard'], reveal: [3.2, 0.35], twinGap: 1.0,
+    story: [
+      'Hyderabad. 2:22 in the morning. Silver Arcade closed for good twelve years ago, but tonight its lights came back on.',
+      'Fifty floors of shuttered shops, a dead cinema and a food court that still smells of oil. People are trapped inside, and the only way out is your lift.',
+      'The screens are glitching, and so are some of the shoppers. Watch how they move.',
+    ],
+  },
 ];
 
 export const STAGE_LINES = [
   ['The second night. The rain is worse and the power is gone below floor 20.', 'Three nights now. You have stopped counting the screams.', 'Someone has been knocking on the lift doors between floors.', 'Last night at Sagar Darshan. After this, the building is theirs.'],
   ['The ward lights are failing faster tonight.', 'You found a nurse\'s cap in the lift this morning. You did not leave it there.', 'Floor 31 smells of formalin and something worse.', 'The old wing ends tonight, one way or another.'],
   ['The badge readers are still beeping. Nobody is swiping in.', 'Something is hanging in the lobbies now. It was not there yesterday.', 'You heard your own voice calling from floor 40.', 'The cooling fans on the server floors have stopped. Something else is breathing up there now.', 'The guards stopped answering the radio an hour ago. The last thing they said was your name.', 'Tower B. Last shift. Everyone left up there is waiting for you. Bring them down.'],
+  ['The heating has failed. Your breath shows in the lift now.', 'The bell at reception rang on its own at three. Nobody was standing there.', 'One of the rooms keeps calling the lift. That room was sealed in 1931.', 'Last night at Glenmore. The fog is inside the building now.'],
+  ['The music came back on in the empty shops. The same song, again and again.', 'Someone has moved the mannequins closer to the lift.', 'The cinema is showing a film tonight. Nobody bought a ticket.', 'Silver Arcade, last shift. After this, no building needs you. Bring them down.'],
 ];
 
 export const MONSTER_INFO = {
   collector: 'Rain Collector', shambler: 'Shambler', runner: 'Runner', chudail: 'Chudail', nurse: 'Pale Nurse',
   bloater: 'Bloater', crawler: 'Ceiling Crawler', vetal: 'Vetal', mimic: 'Mimic',
   stillone: 'The Still One', backwalker: 'Backwards Man', shade: 'Shade', hollow: 'The Hollow', double: 'The Double',
+  peri: 'Pichal Peri', sarkata: 'Sar Kata', guest: 'The Guest', static: 'The Static', tall: 'Brahmadaitya',
 };
 
 export const TOTAL_SURVIVORS = 15;

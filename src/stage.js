@@ -21,6 +21,8 @@ const LIFTS = {
   mumbai: { door: [558, 398, 992, 1322], tint: [1, 0.97, 0.9] },
   kolkata: { door: [572, 382, 982, 1330], tint: [1, 0.93, 0.78] },
   gurugram: { door: [550, 452, 1000, 1366], tint: [0.85, 0.92, 1.05] },
+  shimla: { door: [572, 382, 982, 1330], tint: [0.92, 0.9, 0.86], plate: 'lift-kolkata' }, // the same old cage, colder light
+  hyderabad: { door: [550, 452, 1000, 1366], tint: [1.02, 0.9, 0.96], plate: 'lift-gurugram' },
 };
 const COR_FOV = 68 * Math.PI / 180, EYE = 1.6, CEIL = 2.8;
 export const DOOR_Z = -0.35, FAR_Z = -23.4;
@@ -282,7 +284,7 @@ export function createStage(canvas) {
 
   async function setBuilding(id) {
     L = LIFTS[id];
-    const t = await plate(pickId('lift-' + id, ['lift-mumbai']));
+    const t = await plate(pickId('lift-' + id, [L.plate, 'lift-mumbai'].filter(Boolean)));
     P = t.image.width;
     const [x0, y0, x1, y1] = L.door;
     door = { x0: wx(x0), x1: wx(x1), y0: wy(y1), y1: wy(y0), w: x1 - x0, h: y1 - y0 };
