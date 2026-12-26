@@ -376,5 +376,77 @@
     "seed": 21,
     "nomotion": true,
     "prompt": "full body photo of a faceless female ghost in a white kurti and jeans with an ID badge on a lanyard, her face smooth blank skin with no eyes no nose no mouth, pale grey skin, horror, standing facing the camera, centered and small in the frame with empty space above the head and below the feet, whole body visible head to feet, plain flat mid-grey studio background, hard overhead light"
+  },
+  {
+    "id": "cor-shimla-1",
+    "kind": "plate",
+    "w": 896,
+    "h": 1536,
+    "seed": 31,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old British era hill station hotel corridor in Shimla at night, dark teak wood panelling, worn red patterned carpet runner, brass wall lamps with yellow glass, numbered room doors, cold fog drifting in from an open window at the far end, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+  },
+  {
+    "id": "cor-shimla-2",
+    "kind": "plate",
+    "w": 896,
+    "h": 1536,
+    "seed": 32,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, old colonial hotel landing in Shimla at night, creaking wooden floorboards, a stopped grandfather clock against the left wall, faded hunting paintings, one dim lamp, frost on a window at the far end, pale blue moonlight, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+  },
+  {
+    "id": "cor-shimla-3",
+    "kind": "plate",
+    "w": 896,
+    "h": 1536,
+    "seed": 33,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, service corridor of an old mountain hotel at night, whitewashed stone walls, a row of iron radiators, a laundry trolley against the right wall with folded white sheets, a single bare bulb, snow visible through a far window, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+  },
+  {
+    "id": "cor-hyderabad-1",
+    "kind": "plate",
+    "w": 896,
+    "h": 1536,
+    "seed": 34,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, abandoned shopping mall corridor in Hyderabad at night, rows of closed metal shutters on shop fronts, cracked marble floor, dead escalator far away, a few mannequins behind dusty glass, flickering green emergency light, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+  },
+  {
+    "id": "cor-hyderabad-2",
+    "kind": "plate",
+    "w": 896,
+    "h": 1536,
+    "seed": 35,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, dark food court of an abandoned Indian mall at night, overturned plastic chairs against the left wall, faded menu boards, neon sign half lit pink and red, wet floor reflecting the light, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+  },
+  {
+    "id": "cor-hyderabad-3",
+    "kind": "plate",
+    "w": 896,
+    "h": 1536,
+    "seed": 36,
+    "prompt": "photo from an open elevator door looking straight down a long corridor, symmetric one-point perspective, vanishing point in the exact center, eye level, empty, no people, abandoned multiplex cinema lobby in an Indian mall at night, old film posters peeling, a dusty ticket counter on the right, red carpet, popcorn machine, a broken chandelier, dim orange light, the floor down the middle of the corridor is completely clear and empty, nothing standing on the floor in the middle, any objects pushed flat against the side walls"
+  },
+  {
+    "id": "jump-static",
+    "kind": "plate",
+    "w": 1024,
+    "h": 1024,
+    "seed": 41,
+    "prompt": "extreme close-up of a pale gaunt ghost face lunging at the camera, its features smeared sideways in jerky motion blur as if frozen between video frames, mouth stretched open, glowing white eyes, dark background, horror film still"
+  },
+  {
+    "id": "jump-guest",
+    "kind": "plate",
+    "w": 1024,
+    "h": 1024,
+    "seed": 42,
+    "prompt": "extreme close-up of a dead hotel guest in an old wool suit lunging at the camera, grey skin, eyes rolled back white, frost on the eyebrows, mouth open in a silent scream, face fills the frame, dark background, horror film still"
+  },
+  {
+    "id": "jump-sarkata",
+    "kind": "plate",
+    "w": 1024,
+    "h": 1024,
+    "seed": 43,
+    "prompt": "extreme close-up of a headless man in a blood stained white kurta lunging at the camera, neck stump in shadow, hands reaching forward with long grey fingers, face height of frame filled by the chest and reaching hands, dark background, horror film still"
   }
 ]
