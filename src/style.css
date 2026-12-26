@@ -105,3 +105,54 @@ button:focus-visible { outline:2px solid #ffb85a; outline-offset:4px; }
 #hud-guard.gain { animation: gain 1.4s ease-out; transform-origin: right center; }
 @keyframes gain { 0%, 30% { transform: scale(1.6); color: #fff; } 100% { transform: none; } }
 #btn-close.signal:enabled { background:radial-gradient(circle at 40% 35%,#bc7217,#77370a); box-shadow:0 0 22px #dd8d3d88,inset 0 0 8px #ffcb7d; }
+
+/* title: the art breathes, the lights fail now and then, the floor counter keeps falling */
+#screen-title { overflow: hidden; }
+#screen-title::before { content: ''; position: absolute; inset: -4%; background: inherit; animation: drift 38s ease-in-out infinite alternate; z-index: -1; }
+#screen-title::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; animation: fail 11s steps(1) infinite; }
+@keyframes drift { to { transform: scale(1.06) translate(-1.2%, .6%); } }
+@keyframes fail { 0%, 61%, 63.5%, 65%, 100% { opacity: 0 } 62%, 64% { opacity: .55 } }
+.title-floor { position: absolute; top: max(22px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); font: 26px 'Special Elite', Georgia, serif; color: #ff5a3c; background: #0a0505cc; border: 1px solid #3a1a14; padding: 6px 12px; letter-spacing: .08em; text-shadow: 0 0 12px #ff3c2088; }
+.title-floor i { font-style: normal; font-size: 14px; margin-left: 8px; opacity: .8; animation: blink 1.3s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .15 } }
+.tagline { max-width: 430px; margin-top: 18px; color: #d8cdb8; line-height: 1.55; font-size: 16px; }
+#btn-play { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 28px; min-width: 260px; }
+#btn-play small { font: 12px Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #f1c9a6; }
+#btn-play small:empty { display: none; }
+.title-wrap .row.menu { margin: 12px 0 0; gap: 10px; }
+.title-wrap .row.menu button:not(.ghost) { background: #0d0c09be; }
+#btn-daily { display: inline-block; margin-top: 0; }
+#progress { margin-top: 24px; display: grid; gap: 6px; max-width: 380px; }
+#progress div { display: flex; align-items: center; gap: 12px; font: 11px Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #cdbfa6; }
+#progress div.locked { opacity: .35; }
+#progress span { width: 84px; }
+#progress b { display: flex; gap: 5px; }
+#progress i { width: 18px; height: 6px; border: 1px solid #6a5a48; }
+#progress i.open { border-color: #e8a35e; }
+#progress i.done { background: #b3261e; border-color: #d84a3a; }
+#progress p { font: 12px Inter, sans-serif; color: #e8a35e; margin-top: 4px; letter-spacing: .06em; }
+
+/* how to play: six cards, read in under a minute */
+.howto { max-width: 1040px; }
+.cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 6px 0 18px; counter-reset: c; text-align: left; }
+.cards li { background: #0c0a08; border: 1px solid #2a221b; counter-increment: c; display: flex; flex-direction: column; }
+.cards img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #111; }
+.cards b { font: 18px 'Special Elite', Georgia, serif; padding: 12px 14px 4px; color: #efe6d8; }
+.cards b::before { content: counter(c) '  '; color: #b3261e; }
+.cards span { padding: 0 14px 14px; font-size: 14px; line-height: 1.5; color: #cfc4b0; }
+@media (max-width: 860px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) {
+  .cards { grid-template-columns: 1fr; gap: 10px; }
+  .cards li { display: grid; grid-template-columns: 112px 1fr; grid-template-rows: auto 1fr; }
+  .cards img { grid-row: span 2; height: 100%; aspect-ratio: auto; }
+  .cards b { font-size: 16px; padding: 10px 12px 2px; }
+  .cards span { font-size: 13px; padding: 0 12px 10px; }
+}
+@media(max-width:650px) {
+  .title-floor { font-size: 20px; padding: 4px 9px; }
+  .tagline { font-size: 14px; margin-top: 10px; }
+  #btn-play { width: 100%; min-width: 0; align-items: center; }
+  #progress { margin-top: 16px; }
+}
+@media(max-height:560px) { .tagline, #progress p { display: none; } #progress { margin-top: 10px; gap: 3px; } #btn-play { margin-top: 10px; } }
+@media (max-height: 560px) and (min-width: 600px) { .cards { grid-template-columns: repeat(3, 1fr); } .cards img { aspect-ratio: 21 / 9; } .howto h2 { margin-bottom: 8px; } }

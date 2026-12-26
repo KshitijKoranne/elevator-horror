@@ -1,6 +1,6 @@
 import './style.css';
 import { createStage, manager, DOOR_Z, FAR_Z } from './stage.js';
-import { BUILDINGS, STAGE_LINES, TOTAL_SURVIVORS, LAST, SPEED, makeRun, rng } from './levels.js';
+import { BUILDINGS, STAGE_LINES, TOTAL_SURVIVORS, LAST, levelOf, fromLevel, SPEED, makeRun, rng } from './levels.js';
 import { audio } from './audio.js';
 import { played } from './stats.js';
 
@@ -19,10 +19,10 @@ function store() {
 S.setQuality(save.quality); audio.vol = save.vol;
 
 // ---------- screens ----------
-const screens = ['title', 'select', 'story', 'result', 'settings', 'pause', 'loading'];
-function show(name) { for (const s of screens) $('screen-' + s).hidden = s !== name; $('hud').hidden = name !== null; }
+const screens = ['title', 'select', 'story', 'result', 'settings', 'howto', 'pause', 'loading'];
+function show(name) { if (name === 'title') renderTitle(); for (const s of screens) $('screen-' + s).hidden = s !== name; $('hud').hidden = name !== null; }
 let backTo = 'title';
-document.querySelectorAll('.back').forEach(b => b.onclick = () => { click(); audio.hush(); show(b.closest('#screen-settings') ? backTo : 'title'); });
+document.querySelectorAll('.back').forEach(b => b.onclick = () => { click(); audio.hush(); show(b.closest('#screen-settings, #screen-howto') ? backTo : 'title'); });
 
 // sound needs a tap first: any tap or key starts it, and wakes it after the phone sleeps
 ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, () => audio.init(), { passive: true }));
@@ -30,7 +30,32 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) audi
 function click() { audio.init().then(() => audio.play('hit2', { vol: 0.25, rate: 1.4 })); menuMusic(true); }
 function menuMusic(on) { audio.loop('music', on ? 0.5 : 0); audio.loop('drone', on ? 0.18 : 0.32); }
 
-$('btn-play').onclick = () => { click(); renderSelect(); show('select'); };
+let go = null; // what the big button does: start, continue, or a friend's challenge
+$('btn-play').onclick = () => { click(); go(); };
+$('btn-buildings').onclick = () => { click(); renderSelect(); show('select'); };
+$('btn-howto').onclick = () => { click(); backTo = 'title'; show('howto'); };
+$('btn-pause-howto').onclick = () => { click(); backTo = 'pause'; show('howto'); };
+function renderTitle() {
+  const fresh = !save.unlocked && !Object.keys(save.best).length;
+  const [b, s] = fromLevel(save.unlocked);
+  if (!challengeGo) {
+    $('btn-play').firstChild.textContent = fresh ? 'Start the shift' : 'Continue';
+    $('play-sub').textContent = fresh ? '' : `${BUILDINGS[b].city} · Stage ${s + 1}`;
+    go = () => openStory(b, s);
+  }
+  let saved = 0;
+  $('progress').innerHTML = BUILDINGS.map((B, bi) => {
+    const pips = B.monsters.map((_, si) => {
+      const l = levelOf(bi, si), best = save.best[l] ?? -1;
+      saved += Math.max(0, best);
+      return `<i class="${best >= 10 ? 'done' : l <= save.unlocked ? 'open' : ''}"></i>`;
+    }).join('');
+    return `<div class="${save.unlocked >= levelOf(bi, 0) ? '' : 'locked'}"><span>${B.city}</span><b>${pips}</b></div>`;
+  }).join('') + (saved ? `<p>${saved} people brought down so far</p>` : '');
+}
+// the floor counter in the corner keeps falling while you wait
+let titleFloor = 50;
+setInterval(() => { if (!$('screen-title').hidden) $('title-floor').textContent = String(titleFloor = titleFloor > 1 ? titleFloor - 1 : 50).padStart(2, '0'); }, 1300);
 $('btn-settings').onclick = () => { click(); backTo = 'title'; show('settings'); };
 $('opt-gore').checked = save.gore; $('opt-quality').value = save.quality; $('opt-vol').value = save.vol;
 $('opt-gore').onchange = e => { save.gore = e.target.checked; store(); };
@@ -40,12 +65,12 @@ $('opt-vol').oninput = e => { save.vol = +e.target.value; audio.setVol(save.vol)
 function renderSelect() {
   $('buildings').innerHTML = '';
   BUILDINGS.forEach((b, bi) => {
-    const open = save.unlocked >= bi * 5;
+    const open = save.unlocked >= levelOf(bi, 0);
     const card = document.createElement('div');
     card.className = 'bcard' + (open ? '' : ' locked');
     card.innerHTML = `<span class="diff">${b.diff} · ${b.city}</span><h3>${b.name}</h3><p>${open ? b.blurb : 'Finish every stage of the building before this one to open it.'}</p><div class="stages" style="--n:${b.monsters.length}"></div>`;
     for (let s = 0; s < b.monsters.length; s++) {
-      const lvl = bi * 5 + s, best = save.best[lvl];
+      const lvl = levelOf(bi, s), best = save.best[lvl];
       const btn = document.createElement('button');
       btn.innerHTML = `${s + 1}<span class="best">${best != null ? best + '/15' : lvl <= save.unlocked ? 'new' : '🔒'}</span>`;
       btn.disabled = lvl > save.unlocked;
@@ -78,8 +103,9 @@ const formatDay = day => new Date(day * 86400000).toLocaleDateString('en-GB', { 
 const dailyStory = day => openStory(day % BUILDINGS.length, 0, day);
 $('btn-daily').onclick = () => { click(); dailyStory(today()); };
 const params = new URLSearchParams(location.search);
-const challenge = /^([0-2])-([0-6])-(1[0-5]|[0-9])$/.exec(params.get('r'));
-if (challenge && challenge[2] < BUILDINGS[challenge[1]].monsters.length) {
+let challengeGo = false;
+const challenge = /^(\d)-(\d)-(1[0-5]|[0-9])$/.exec(params.get('r'));
+if (challenge && BUILDINGS[challenge[1]] && challenge[2] < BUILDINGS[challenge[1]].monsters.length) {
   const [b, s, n] = challenge.slice(1).map(Number);
   const day = Number(params.get('day'));
   const daily = Number.isInteger(day) && day > 19000 && day <= today() && day % BUILDINGS.length === b && !s ? day : 0;
@@ -88,9 +114,10 @@ if (challenge && challenge[2] < BUILDINGS[challenge[1]].monsters.length) {
   $('friend').textContent = params.has('lost')
     ? `Your friend lost the lift with ${n} aboard on ${where}. Can you survive?`
     : `Your friend saved ${n} of 15 on ${where}. Your turn.`;
-  if (daily || b * 5 + s <= save.unlocked) {
-    $('btn-play').textContent = 'Take the challenge';
-    $('btn-play').onclick = () => { click(); openStory(b, s, daily); };
+  if (daily || levelOf(b, s) <= save.unlocked) {
+    challengeGo = true;
+    $('btn-play').firstChild.textContent = 'Take the challenge'; $('play-sub').textContent = where;
+    go = () => openStory(b, s, daily);
   }
 }
 
@@ -312,7 +339,7 @@ function caught(a) {
 
 function endRun() {
   const { b, s, saved } = G;
-  const lvl = b * 5 + s;
+  const lvl = levelOf(b, s);
   const win = !G.dead && saved >= 10;
   save.dailyBest ||= {};
   if (G.daily && !G.dead) save.dailyBest[G.daily] = Math.max(save.dailyBest[G.daily] ?? 0, saved);

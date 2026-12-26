@@ -53,7 +53,11 @@ export const MONSTER_INFO = {
 };
 
 export const TOTAL_SURVIVORS = 15;
-export const LAST = BUILDINGS.reduce((n, b) => n + b.monsters.length, 0) - 1; // only the last building has more than 5 stages, so level = building * 5 + stage still holds
+// every stage has one number, counted through the buildings in order; saved scores use it
+export const FIRST = BUILDINGS.map((_, i) => BUILDINGS.slice(0, i).reduce((n, b) => n + b.monsters.length, 0));
+export const LAST = FIRST.at(-1) + BUILDINGS.at(-1).monsters.length - 1;
+export const levelOf = (b, s) => FIRST[b] + s;
+export const fromLevel = l => { const b = FIRST.findLastIndex(f => f <= l); return [b, l - FIRST[b]]; };
 // how fast each kind of survivor moves: kids run, old people shuffle
 export const SPEED = { adult: 3, child: 3.8, elder: 1.6, doctor: 3.2 };
 
@@ -69,7 +73,7 @@ export function makeRun(bIndex, stage, daily = 0) {
   const r = rng(daily + 1000 + bIndex * 97 + stage * 13);
   const pick = a => a[Math.floor(r() * a.length)];
   const types = b.monsters[stage];
-  const lvl = bIndex * 5 + stage; // 0..LAST, overall difficulty
+  const lvl = levelOf(bIndex, stage); // 0..LAST, overall difficulty
   const stops = [];
   const nStops = 11 + Math.floor(lvl / 4);
   // spread the stops from floor 49 down to floor 2
