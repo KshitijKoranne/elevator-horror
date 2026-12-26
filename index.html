@@ -8,12 +8,18 @@
 <meta name="description" content="Ride the last working lift down 50 floors. Let the survivors in. Shut the doors before the dark gets in.">
 <meta property="og:title" content="Last Floor Down">
 <meta property="og:description" content="50 floors. 15 people. One lift. How many can you bring down?">
-<meta property="og:image" content="https://last-floor-down.vercel.app/art/night.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://last-floor-down.vercel.app/">
+<meta property="og:site_name" content="Last Floor Down">
+<meta property="og:image" content="https://last-floor-down.vercel.app/art/share.jpg">
 <link rel="preload" href="/art/night.webp" as="image">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A porcelain lift attendant looks through a gap in the steel doors.">
+<meta property="og:image:alt" content="Last Floor Down: a porcelain lift attendant looks through a gap in the steel doors.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Last Floor Down">
+<meta name="twitter:description" content="50 floors. 15 people. One lift. How many can you bring down?">
+<meta name="twitter:image" content="https://last-floor-down.vercel.app/art/share.jpg">
 <meta name="theme-color" content="#050505">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="/icon.svg">
@@ -40,6 +46,7 @@
     <p class="kicker">50 floors · 15 people · 1 lift</p>
     <h1>Last Floor<br>Down</h1>
     <p class="tagline">The power is gone. One lift still runs, and you are the only one working it.</p>
+    <p id="world" class="world" hidden><b>0</b> people saved by players around the world</p>
     <p id="friend" hidden></p>
     <button id="btn-play" class="big">Start the shift<small id="play-sub"></small></button>
     <div class="row menu">
@@ -94,6 +101,7 @@
     <h2 id="res-title"></h2>
     <p id="res-text"></p>
     <p id="res-record"></p>
+    <p id="res-world" class="world" hidden><b>0</b> people saved by players around the world</p>
     <p id="res-unlock" class="unlock"></p>
     <div class="row">
       <button id="btn-retry" class="big">Again</button>

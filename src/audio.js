@@ -2,7 +2,7 @@
 // one-shots placed in 3D so a monster down the corridor sounds far away.
 const NAMES = ['bang', 'breath', 'cackle', 'creak', 'ding', 'door', 'drone', 'fcreak', 'ghost1', 'ghost2', 'ghosthum', 'growl1', 'growl2',
   'hit1', 'hit2', 'hum', 'hurt', 'moan', 'motor', 'music', 'rain', 'scream', 'screech', 'splat', 'squish', 'step', 'sting1', 'sting2', 'thunder',
-  'v-m1', 'v-m2', 'v-m3', 'v-f1', 'v-f2', 'v-f3', 'v-c1', 'v-c2', 'v-tm', 'v-tf', 'v-mimic'];
+  'v-m1', 'v-m2', 'v-m3', 'v-f1', 'v-f2', 'v-f3', 'v-c1', 'v-c2', 'v-tm', 'v-tf', 'v-mimic', 'v-gift-m', 'v-gift-f'];
 
 let ctx, master, mix, room, buf = {}, loops = {}, want = {}, story, keep, narrationId = 0;
 const targets = new WeakMap();

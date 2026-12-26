@@ -35,7 +35,25 @@ $('btn-play').onclick = () => { click(); go(); };
 $('btn-buildings').onclick = () => { click(); renderSelect(); show('select'); };
 $('btn-howto').onclick = () => { click(); backTo = 'title'; show('howto'); };
 $('btn-pause-howto').onclick = () => { click(); backTo = 'pause'; show('howto'); };
+// ---------- world counter: everyone's saves, kept on a tiny server; the game never waits for it ----------
+const WORLD = import.meta.env.VITE_WORLD || 'https://last-floor-down.proud-term-da0a.workers.dev/';
+async function world(n) {
+  try {
+    const r = await fetch(n ? WORLD + '?n=' + n : WORLD, { method: n ? 'POST' : 'GET', keepalive: !!n, signal: AbortSignal.timeout(5000) });
+    const saved = (await r.json()).saved;
+    return r.ok && Number.isInteger(saved) ? saved : null;
+  } catch { return null; }
+}
+function showWorld(el, total) {
+  el.hidden = total == null;
+  if (total == null) return;
+  const b = el.querySelector('b'), from = Math.max(0, +(b.dataset.v || 0) || Math.round(total * 0.8)), t0 = performance.now();
+  b.dataset.v = total;
+  const tick = now => { const k = Math.min(1, (now - t0) / 1200); b.textContent = Math.round(from + (total - from) * (1 - (1 - k) ** 3)).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
 function renderTitle() {
+  world().then(n => showWorld($('world'), n));
   const fresh = !save.unlocked && !Object.keys(save.best).length;
   const [b, s] = fromLevel(save.unlocked);
   if (!challengeGo) {
@@ -338,6 +356,8 @@ function caught(a) {
 }
 
 function endRun() {
+  $('res-world').hidden = true;
+  G.worldP?.then(n => showWorld($('res-world'), n));
   const { b, s, saved } = G;
   const lvl = levelOf(b, s);
   const win = !G.dead && saved >= 10;
@@ -439,7 +459,7 @@ function tickRun(dt) {
     audio.loop('motor', 0.35, 0.9); audio.loop('hum', 0.25);
     doorOpen = 0;
     if (k >= 1) {
-      if (G.final) { G.phase = 'over'; G.t = 0; audio.play('ding'); return; }
+      if (G.final) { G.phase = 'over'; G.t = 0; audio.play('ding'); if (G.saved > 0) G.worldP = world(G.saved); return; } // sent once, the moment the shift is over
       const run = G;
       arrive().catch(() => {
         if (G !== run) return;

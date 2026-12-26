@@ -156,3 +156,7 @@ button:focus-visible { outline:2px solid #ffb85a; outline-offset:4px; }
 }
 @media(max-height:560px) { .tagline, #progress p { display: none; } #progress { margin-top: 10px; gap: 3px; } #btn-play { margin-top: 10px; } }
 @media (max-height: 560px) and (min-width: 600px) { .cards { grid-template-columns: repeat(3, 1fr); } .cards img { aspect-ratio: 21 / 9; } .howto h2 { margin-bottom: 8px; } }
+
+.world { margin-top: 14px; font: 13px Inter, sans-serif; letter-spacing: .04em; color: #e9dcc6; }
+.world b { font: 22px 'Special Elite', Georgia, serif; color: #ff6a45; margin-right: 6px; text-shadow: 0 0 14px #ff3c2066; font-variant-numeric: tabular-nums; }
+#res-world { margin-top: 10px; }
