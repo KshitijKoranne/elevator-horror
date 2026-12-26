@@ -274,11 +274,6 @@ export function createStage(canvas) {
   sx.setTransform(1, 0, 0, 0.25, 0, 6); sx.fillStyle = gr; sx.fillRect(0, 0, 64, 64);
   const shadowTex = new THREE.CanvasTexture(sc);
   const sprites = new Set();
-  // A reflection confined to the metal between the jambs.
-  const reflection = new THREE.Mesh(quad, layerMat(null));
-  reflection.layers.set(2); reflection.renderOrder = 550; reflection.visible = false;
-  reflection.material.uniforms.clipMode.value = 1;
-  scene.add(reflection);
   const { Person, all: people } = makePeople(scene, shadowTex);
   let view = { w: 1, h: 1, cx: 0, cy: 0 };
 
@@ -472,15 +467,6 @@ export function createStage(canvas) {
     doorL.position.set(mid - half / 2 - open, door.cy - ly, 0);
     doorR.position.set(mid + half / 2 + open, door.cy - ly, 0);
     for (const m of [doorL, doorR]) { m.material.uniforms.clip.value.copy(lu.clip.value); m.material.uniforms.color.value.setRGB(lk, lk, lk); }
-    const ru = reflection.material.uniforms;
-    reflection.visible = !!(s.signal && ru.map.value && !s.door);
-    if (reflection.visible) {
-      ru.clip.value.copy(lu.clip.value);
-      reflection.position.set(door.cx - lx * 0.6, door.cy - ly * 0.6, 0);
-      reflection.scale.set(door.h * 0.68, door.h * 1.02, 1);
-      ru.opacity.value = s.signal;
-      ru.color.value.setRGB(0.62, 0.71, 0.74);
-    }
     const vpyWorld = vp.y;
     cor.position.set(door.cx - lx * 0.25, vpyWorld - cor.scale.y * (0.5 - cor.userData.vpy) - ly * 0.25, 0);
     cor.visible = s.door > 0.01;
@@ -541,7 +527,6 @@ export function createStage(canvas) {
     time: 0, quality: mobile ? 'low' : 'high', mobile, renderer, camera, scene,
     async init() { index = await fetch(ART + 'index.json').then(r => r.json()).catch(() => ({ files: [] })); },
     warmGhosts() {
-      plate('switchboard').then(t => { reflection.material.uniforms.map.value = t; }).catch(() => {});
       plate('collector').catch(() => {});
     },
     collector() {

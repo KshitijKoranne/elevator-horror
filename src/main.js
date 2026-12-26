@@ -61,15 +61,13 @@ function renderTitle() {
     $('play-sub').textContent = fresh ? '' : `${BUILDINGS[b].city} · Stage ${s + 1}`;
     go = () => openStory(b, s);
   }
-  let saved = 0;
   $('progress').innerHTML = BUILDINGS.map((B, bi) => {
     const pips = B.monsters.map((_, si) => {
       const l = levelOf(bi, si), best = save.best[l] ?? -1;
-      saved += Math.max(0, best);
       return `<i class="${best >= 10 ? 'done' : l <= save.unlocked ? 'open' : ''}"></i>`;
     }).join('');
     return `<div class="${save.unlocked >= levelOf(bi, 0) ? '' : 'locked'}"><span>${B.city}</span><b>${pips}</b></div>`;
-  }).join('') + (saved ? `<p>${saved} people brought down so far</p>` : '');
+  }).join('');
 }
 // the floor counter in the corner keeps falling while you wait
 let titleFloor = 50;
@@ -202,7 +200,6 @@ function setRide(from, to) {
   G.phase = 'ride'; G.t = 0; G.from = from; G.to = to;
   G.rideLen = Math.min(5, Math.max(2.4, (from - to) * 0.32)) * G.run.building.rideSec;
   $('btn-close').disabled = true;
-  $('btn-close').classList.remove('signal');
 }
 
 function updateHud() {
@@ -324,12 +321,7 @@ function depart() {
   clearActors();
   audio.loop('rain', 0.08);
   const next = G.run.stops[G.stop + 1];
-  if (next && G.stop === 0) { // floor 00 flickers past: only a scare
-    G.phase = 'signal'; G.t = 0; danger = 0;
-    showFloor(0, false);
-    audio.play('ghosthum', { vol: 0.6, rate: 0.75 });
-    audio.play('ding', { rate: 0.5 });
-  } else if (next) setRide(G.floor, next.floor);
+  if (next) setRide(G.floor, next.floor);
   else { setRide(G.floor, 1); G.final = true; }
 }
 
@@ -440,17 +432,6 @@ function tickRun(dt) {
   G.t += dt;
   const B = G.run.building;
   if (G.phase === 'wait') return;
-  if (G.phase === 'signal') {
-    const strength = Math.max(0, Math.min(1, G.t * 2, (3.6 - G.t) * 2));
-    G.signal = strength * 0.93;
-    liftLight = 1 - 0.88 * strength;
-    if (G.t >= 3.6) {
-      G.signal = 0;
-      $('hud-hint').style.opacity = 0;
-      setRide(G.floor, G.run.stops[G.stop + 1].floor);
-    }
-    return;
-  }
   if (G.phase === 'ride') {
     const k = Math.min(1, G.t / G.rideLen);
     showFloor(Math.round(G.from - (G.from - G.to) * k), true);
@@ -691,10 +672,10 @@ function frame(now) {
   step(dt); draw(dt);
 }
 function draw(dt) {
-  S.render(dt, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare });
+  S.render(dt, { door: doorOpen, light: lightK, lightning, liftLight, look, shake, danger, flash, scare });
 }
 // test hook: run the game forward
-if (import.meta.env.DEV) window.__lfd = { audio, get G() { return G; }, get actors() { return actors; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, signal: G?.signal, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
+if (import.meta.env.DEV) window.__lfd = { audio, get G() { return G; }, get actors() { return actors; }, startRun, closeDoors, S, look, step(sec) { for (let i = 0; i < sec * 30; i++) { step(1 / 30); S.render(1 / 30, { door: doorOpen, light: lightK, lightning, liftLight, look, shake, danger, flash, scare }); } }, render() { draw(0); } };
 function step(dt) {
   time += dt;
   if (G && G.phase !== 'done') tickRun(dt);
