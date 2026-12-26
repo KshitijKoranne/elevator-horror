@@ -362,6 +362,87 @@
     }
    },
    "h": 1.737
+  },
+  "Female_Adult_02": {
+   "mats": {
+    "f002_body": {
+     "n": "f002_body_n",
+     "c": "f002_body_c"
+    },
+    "f002_head": {
+     "n": "f002_head_n",
+     "c": "f002_head_c"
+    },
+    "f002_opacity": {
+     "c": "f002_opacity_c",
+     "alpha": 1
+    }
+   },
+   "h": 1.735
+  },
+  "Female_Party_02": {
+   "mats": {
+    "f022_body": {
+     "c": "f022_body_c",
+     "n": "f022_body_n"
+    },
+    "f022_head": {
+     "c": "f022_head_c",
+     "n": "f022_head_n"
+    },
+    "f022_opacity": {
+     "c": "f022_opacity_c",
+     "alpha": 1
+    }
+   },
+   "h": 1.79
+  },
+  "Male_Adult_13": {
+   "mats": {
+    "m010_body": {
+     "n": "m010_body_n",
+     "c": "m010_body_c"
+    },
+    "m010_head": {
+     "n": "m010_head_n",
+     "c": "m010_head_c"
+    }
+   },
+   "h": 1.806
+  },
+  "Gardener_Male_01": {
+   "mats": {
+    "m106_body": {
+     "c": "m106_body_c",
+     "n": "m106_body_n"
+    },
+    "m106_head": {
+     "c": "m106_head_c",
+     "n": "m106_head_n"
+    },
+    "m106_opacity": {
+     "c": "m106_opacity_c",
+     "alpha": 1
+    }
+   },
+   "h": 1.812
+  },
+  "Business_Male_03": {
+   "mats": {
+    "m020_body": {
+     "c": "m020_body_c",
+     "n": "m020_body_n"
+    },
+    "m020_head": {
+     "c": "m020_head_c",
+     "n": "m020_head_n"
+    },
+    "m020_opacity": {
+     "c": "m020_opacity_c",
+     "alpha": 1
+    }
+   },
+   "h": 1.819
   }
  },
  "clips": {

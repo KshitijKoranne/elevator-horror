@@ -88,7 +88,7 @@ button:disabled { opacity: .3; cursor: default; }
 #hud-hint { opacity:1; line-height:1.5; text-shadow:0 1px 4px black,0 1px 4px black; }
 button:focus-visible { outline:2px solid #ffb85a; outline-offset:4px; }
 @media(max-width:650px) {
- #screen-title { align-items:end; background:#050505 url(/art/cover-phone.webp) center max(12px, env(safe-area-inset-top)) / auto 40vh no-repeat; padding-bottom:max(36px,env(safe-area-inset-bottom)); }
+ #screen-title { align-items:end; background:linear-gradient(0deg,#050505 0%,#050505e0 46%,#05050500 63%), #050505 url(/art/cover-phone.webp) center -8vh / 100% auto no-repeat; padding-bottom:max(36px,env(safe-area-inset-bottom)); }
  .title-wrap .big { margin-top:18px; }
  .title-wrap .kicker { margin-bottom:14px; }
  #hud-stage { font-size:10px; letter-spacing:.1em; }

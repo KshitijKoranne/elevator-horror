@@ -509,11 +509,12 @@ export function createStage(canvas) {
       scare.material.uniforms.opacity.value = Math.min(1, k * 8);
       // blood hits the screen a moment later, then runs
       const bu = blood.material.uniforms;
-      blood.visible = !!(s.scare.gore && bu.map.value && k > 0.35);
-      const bs = Math.max(view.w, view.h) * 1.05;
-      blood.position.set(camera.position.x, camera.position.y + view.h / 2 - bs * 0.35 - (k - 0.35) * view.h * 0.04, 0); // drip line sits on the top edge
+      // the face first; then only the drips run in from the top edge (the band stays above the screen)
+      blood.visible = !!(s.scare.gore && bu.map.value && k > 0.55);
+      const bs = Math.max(view.w, view.h) * 1.05, run = Math.min(1, (k - 0.55) / 0.9);
+      blood.position.set(camera.position.x, camera.position.y + view.h / 2 - bs * 0.13 + bs * 0.3 * (1 - run) * (1 - run), 0);
       blood.scale.set(bs, bs, 1);
-      bu.opacity.value = Math.min(1, (k - 0.35) * 6);
+      bu.opacity.value = Math.min(0.85, (k - 0.55) * 4);
     } else scare.visible = blood.visible = false;
     fx.uniforms.time.value = stage.time; fx.uniforms.danger.value = s.danger; fx.uniforms.flash.value = s.flash;
     composer.render();

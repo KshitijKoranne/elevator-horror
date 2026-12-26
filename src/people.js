@@ -10,6 +10,23 @@ const texLoader = new THREE.TextureLoader();
 const small = matchMedia('(pointer: coarse)').matches;
 
 // who plays each part
+// each new ghost has its own body and its own colour: drained white, an old photo, a broken signal
+const GT = { value: 0 };
+const LOOK = {
+  peri: 'float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(vec3(l), vec3(1.), .5) * vec3(.9, .95, 1.);',
+  guest: 'float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)) * 1.15; diffuseColor.rgb = vec3(l, l * .82, l * .6);',
+  static: `float band = floor(gl_FragCoord.y / 5. + floor(uT * 9.) * 13.); float n = fract(sin(band * 91.7) * 43758.5);
+    if (n > .9) discard;
+    if (n > .74) diffuseColor.rgb = vec3(texture2D(map, vMapUv + vec2(.012, 0)).r * 1.5, diffuseColor.g * .25, texture2D(map, vMapUv - vec2(.012, 0)).b * 1.6);`,
+};
+function look(mat, role) {
+  if (!LOOK[role]) return;
+  mat.customProgramCacheKey = () => role;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uT = GT;
+    sh.fragmentShader = 'uniform float uT;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + LOOK[role]);
+  };
+}
 const CAST = {
   man: ['Male_Adult_17', 'Male_Adult_15', 'Wood_Male_01'],
   saree: ['Female_Adult_06', 'Female_Adult_11'],
@@ -26,11 +43,11 @@ const CAST = {
   backwalker: ['Male_Adult_15', 'Female_Adult_03', 'Male_Adult_03'],
   shade: ['Male_Adult_09', 'Male_Adult_17'],
   hollow: ['Male_Adult_12', 'Female_Adult_09'],
-  peri: ['Female_Adult_11', 'Female_Adult_03'],
-  sarkata: ['Male_Adult_14', 'Construction_Male_08'],
-  guest: ['Business_Female_01', 'Male_Adult_15'],
-  static: ['Male_Adult_04', 'Female_Adult_03', 'Business_Female_01'],
-  tall: ['Male_Adult_03', 'Male_Adult_14'],
+  peri: ['Female_Adult_02'],
+  sarkata: ['Gardener_Male_01'],
+  guest: ['Female_Party_02'],
+  static: ['Male_Adult_13'],
+  tall: ['Business_Male_03'],
 };
 // the walks each part can use; the one nearest the real speed plays
 const GAITS = {
@@ -149,6 +166,7 @@ export function makePeople(scene, shadowTex) {
               alphaTest: t.alpha ? 0.45 : 0, side: t.alpha ? THREE.DoubleSide : THREE.FrontSide,
             });
             mat.userData = { c: t.c, part: old.name.split('_')[1] };
+            look(mat, this.role);
             if (this.black) { mat.color.setRGB(0.012, 0.012, 0.014); mat.normalMap = null; mat.roughness = 1; } // a shape with no face
             this.mats.push(mat);
             return mat;
@@ -289,6 +307,9 @@ export function makePeople(scene, shadowTex) {
         const lean = 0.21 * Math.min(1, this.speedNow / 2.5);
         this.chest?.rotateZ(lean);
         this.neck?.rotateZ(-lean * 1.15);
+      } else if (this.role === 'tall' && !this.frozen) { // stooped, looking down into the lift
+        this.chest?.rotateZ(0.22);
+        this.neck?.rotateZ(0.12);
       } else if (this.role === 'mimic' && this.revealed) {
         const kink = this.side * this.jaw * 0.36;
         this.neck?.rotateY(kink);
@@ -305,7 +326,8 @@ export function makePeople(scene, shadowTex) {
         this.head.rotateX(this.jerkX * this.twitch);
         this.head.rotateZ(this.jerkZ * this.twitch);
       } else this.jerkX = this.jerkZ = 0;
-      g.position.set(px, this.pos.y + (this.float ? 0.13 + Math.sin(this.ph += dt * 1.7) * 0.025 : 0), pz); // a hand's width above the floor
+      if (this.stutter) { GT.value += dt; } // the signal tears sideways
+      g.position.set(px + (this.stutter && Math.random() < 0.06 ? (Math.random() - 0.5) * 0.3 : 0), this.pos.y + (this.float ? 0.13 + Math.sin(this.ph += dt * 1.7) * 0.025 : 0), pz); // a hand's width above the floor
       const yaw = (this.hold || this.speedNow < 0.15 ? 0 : (this.yawT ?? 0)) + (this.back ? Math.PI : 0);
       const dy = yaw - this.yaw, lead = Math.sin(dy);
       this.yaw += Math.atan2(lead, Math.cos(dy)) * Math.min(1, dt * 6);
@@ -319,7 +341,7 @@ export function makePeople(scene, shadowTex) {
       const layer = this.layer;
       for (const mat of this.mats) {
         mat.emissive.setRGB(this.glow * 0.12, 0, 0);
-        const fade = (1 - e) * this.alpha;
+        const fade = (1 - e) * this.alpha * (this.float ? 0.8 : 1); // the guest is not all there
         mat.transparent = fade < 0.99; mat.opacity = fade; mat.depthWrite = fade > 0.5;
       }
       if (this.layerNow !== layer) { this.layerNow = layer; this.body.traverse(o => o.layers.set(layer)); }

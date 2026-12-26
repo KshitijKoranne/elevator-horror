@@ -7,7 +7,8 @@ TEX = os.path.join(OUT, 'tex'); os.makedirs(TEX, exist_ok=True)
 AV = ['Male_Adult_17', 'Male_Adult_15', 'Wood_Male_01', 'Female_Adult_06', 'Female_Adult_11', 'Security_Male_01',
       'Business_Female_01', 'Female_Adult_03', 'Male_Child_01', 'Female_Child_02', 'Male_Adult_03', 'Male_Adult_14',
       'Medical_Male_03', 'Medical_Male_01', 'Construction_Male_08', 'Male_Adult_12', 'Male_Adult_05', 'Female_Adult_09',
-      'Medical_Male_04', 'Medical_Female_01', 'Male_Adult_04', 'Male_Adult_09', 'Sports_Female_02']
+      'Medical_Male_04', 'Medical_Female_01', 'Male_Adult_04', 'Male_Adult_09', 'Sports_Female_02',
+      'Female_Adult_02', 'Female_Party_02', 'Male_Adult_13', 'Gardener_Male_01', 'Business_Male_03']
 man = {'avatars': {}, 'clips': {}}
 
 def tex(path, name, normal=False):
