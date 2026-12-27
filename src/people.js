@@ -92,14 +92,15 @@ function loadAvatar(id) {
 }
 
 // one clip, fitted to a body: no travel (the game moves people), bob scaled to leg length
+const baseClip = name => clips[name] || (clips[name] = gltf.loadAsync(DIR + 'clip-' + name + '.glb').then(g => {
+  let y0 = 0.9;
+  g.scene.traverse(o => { if (o.name === 'Bip01') y0 = o.position.y; });
+  return { clip: g.animations[0], y0 };
+}));
 async function loadClip(name, hipY) {
   const key = name + '@' + hipY.toFixed(2);
   if (clips[key]) return clips[key];
-  const base = await (clips[name] || (clips[name] = gltf.loadAsync(DIR + 'clip-' + name + '.glb').then(g => {
-    let y0 = 0.9;
-    g.scene.traverse(o => { if (o.name === 'Bip01') y0 = o.position.y; });
-    return { clip: g.animations[0], y0 };
-  })));
+  const base = await baseClip(name);
   const c = base.clip.clone();
   c.name = name;
   c.tracks = c.tracks.filter(t => t.name === 'Bip01.position' || (t.name.endsWith('.quaternion') && !t.name.includes('Nub')));
@@ -120,6 +121,25 @@ async function loadClip(name, hipY) {
 
 const JAW = new THREE.Quaternion(), AXIS = new THREE.Vector3(0, 0, 1);
 const shadowMat = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.98, side: THREE.DoubleSide });
+
+// fetch a part's bodies and pictures ahead of time, so the lift never waits for a download
+export function warm(role, opt = {}) {
+  const list = CAST[role + '-' + opt.building] || CAST[role];
+  if (!list) return Promise.resolve();
+  return ready().then(m => {
+    const w = [...new Set([...Object.values(GAITS).flat(), 'idle_neutral_01'])].flatMap(n => ['f_' + n, 'm_' + n]).filter(n => m.clips[n]).map(baseClip);
+    for (const id of list) {
+      const info = m.avatars[id]; if (!info) continue;
+      w.push(loadAvatar(id));
+      for (const [name, t] of Object.entries(info.mats)) {
+        if (t.c) w.push(tex(t.c + sfx).ready);
+        if (t.c && (opt.dead || opt.reveal) && /_(head|body)$/.test(name)) w.push(tex(t.c.replace(/_c$/, '_z') + sfx).ready);
+        if (t.n && !small) w.push(tex(t.n).ready);
+      }
+    }
+    return Promise.all(w);
+  }).catch(() => {});
+}
 
 export function makePeople(scene, shadowTex) {
   const all = new Set();

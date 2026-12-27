@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { makePeople } from './people.js';
+import { makePeople, warm } from './people.js';
 
 export const manager = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(manager);
@@ -542,6 +542,8 @@ export function createStage(canvas) {
       return a;
     },
     setBuilding, setCorridor, render, resize, setQuality, loadScare, has, preload: sheet,
+    warm(role, opt = {}) { return warm(role, { ...opt, building: stage.building }); },
+    warmCorridor(n) { return plate(stage.corridors[n % stage.corridors.length]).catch(() => {}); },
     person(role, opt = {}) { return new Person(role, { ...opt, building: stage.building }); },
     sprite(type, opt) {
       const any = index.files.filter(n => /^(surv|mon)-/.test(n));

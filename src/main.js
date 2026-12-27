@@ -185,6 +185,7 @@ async function startRun(b, s, daily = 0) {
   played();
   clearActors();
   const run = makeRun(b, s, daily);
+  await Promise.race([prefetch(run.stops[0], run.building), new Promise(r => setTimeout(r, 6000))]); // the first floor loads behind the loading screen
   danger = flash = shake = lightning = doorOpen = 0;
   G = { run, b, s, daily, stop: -1, floor: 50, phase: 'ride', t: 0, saved: 0, lost: 0, doctor: 0, from: 50, to: run.stops[0].floor, rideLen: 0, dead: false };
   setRide(50, run.stops[0].floor);
@@ -198,7 +199,22 @@ async function startRun(b, s, daily = 0) {
   $('fade').style.opacity = 0;
 }
 
+// while the lift rides, fetch everything the next stop will show
+function prefetch(st, building = G.run.building) {
+  if (!st) return Promise.resolve();
+  const w = [S.warmCorridor(st.floor)];
+  if (st.monsters[0]) w.push(S.loadScare(scareOf(st.monsters[0])).catch(() => {}));
+  for (const sv of st.survivors) for (const sid of SURV[sv.kind] || SURV.adult) w.push(S.warm(sid.slice(5)));
+  for (const m of st.monsters) {
+    if (m.type === 'lurker') building.lurk.forEach(k => w.push(S.warm(k, { reveal: true })));
+    else if (BODY[m.type]) w.push(S.warm(m.type, { dead: BODY[m.type] === 2, reveal: BODY[m.type] === 1 }));
+    else ['mon-' + m.type, 'mon-' + m.type + '2', 'mon-' + m.type + '3'].filter(S.has).forEach(id => w.push(S.preload(id).catch(() => {})));
+  }
+  return Promise.all(w);
+}
+
 function setRide(from, to) {
+  prefetch(G.run.stops[G.stop + 1]);
   G.phase = 'ride'; G.t = 0; G.from = from; G.to = to;
   G.rideLen = Math.min(5, Math.max(2.4, (from - to) * 0.32)) * G.run.building.rideSec;
   $('btn-close').disabled = true;
